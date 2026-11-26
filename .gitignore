@@ -1,0 +1,39 @@
+# Environment / secrets
+.env
+.venv/
+
+# GIS datasets and generated rasters
+Data/
+
+# Node dependencies and builds
+frontend/node_modules/
+frontend/dist/
+frontend-test/node_modules/
+frontend-test/dist/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+
+# Logs / temporary files
+*.log
+*.tmp
+*.temp
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local working / chat files
+chat.json
+
+# Optional test frontend copy
+frontend-test/
+
+tools/pg_tileserv/pg_tileserv.exe
+tools/pg_tileserv/config/pg_tileserv.toml

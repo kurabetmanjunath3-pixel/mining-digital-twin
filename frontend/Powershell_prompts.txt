@@ -1,0 +1,46 @@
+PowerShell 1 — TiTiler
+
+cd "D:\AGSRT Project\mining-digital-twin"
+
+$rioProj = .\.venv\Scripts\python.exe -c "import rasterio, pathlib; print(pathlib.Path(rasterio.__file__).resolve().parent / 'proj_data')"
+$rioGdal = .\.venv\Scripts\python.exe -c "import rasterio, pathlib; print(pathlib.Path(rasterio.__file__).resolve().parent / 'gdal_data')"
+
+Remove-Item Env:PROJ_LIB -ErrorAction SilentlyContinue
+$env:PROJ_DATA = $rioProj
+$env:GDAL_DATA = $rioGdal
+
+$env:TITILER_API_CORS_ORIGINS="*"
+$env:TITILER_API_CORS_ALLOW_METHODS="GET,OPTIONS"
+
+.\.venv\Scripts\python.exe -m uvicorn titiler.application.main:app --host 127.0.0.1 --port 8000
+
+
+PowerShell 2 — pg_tileserv
+
+cd "D:\AGSRT Project\mining-digital-twin\tools\pg_tileserv"
+
+.\pg_tileserv.exe --config ".\config\pg_tileserv.toml"
+
+
+PowerShell 3 — FastAPI backend
+
+cd "D:\AGSRT Project\mining-digital-twin"
+
+$rioProj = .\.venv\Scripts\python.exe -c "import rasterio, pathlib; print(pathlib.Path(rasterio.__file__).resolve().parent / 'proj_data')"
+$rioGdal = .\.venv\Scripts\python.exe -c "import rasterio, pathlib; print(pathlib.Path(rasterio.__file__).resolve().parent / 'gdal_data')"
+
+Remove-Item Env:PROJ_LIB -ErrorAction SilentlyContinue
+$env:PROJ_DATA = $rioProj
+$env:GDAL_DATA = $rioGdal
+
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8001 --reload
+
+
+PowerShell 4 — React frontend
+
+cd "D:\AGSRT Project\mining-digital-twin\frontend"
+
+npm.cmd run dev
+
+Then open:
+http://localhost:5173
