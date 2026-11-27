@@ -3938,6 +3938,26 @@ useEffect(() => {
       "searchHighlight"
     );
 
+  if (
+  selectedSearchResult?.category === "watchlist" &&
+  Array.isArray(
+    selectedSearchResult.center
+  )
+) {
+
+  map.current?.flyTo({
+    center:
+      selectedSearchResult.center,
+
+    zoom:
+      selectedSearchResult.zoom || 13,
+
+    duration: 1200
+  });
+
+  return;
+}
+
 
   // --------------------------------------------
   // CLEAR SEARCH HIGHLIGHT

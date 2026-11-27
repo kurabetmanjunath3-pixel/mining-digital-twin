@@ -3574,6 +3574,47 @@ const removeWatchlistItem = (
 
 };
 
+const focusWatchlistItem = (item) => {
+
+  const latitude =
+    Number(item.latitude);
+
+  const longitude =
+    Number(item.longitude);
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+    return;
+  }
+
+  handleEnvironmentPointSelect({
+    latitude,
+    longitude
+  });
+
+  setSelectedSearchResult({
+    category: "watchlist",
+    feature_id: item.id,
+    title: `${item.metric} Watchlist Location`,
+    subtitle: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
+
+    latitude,
+    longitude,
+
+    center: [
+      longitude,
+      latitude
+    ],
+
+    zoom: 13
+  });
+
+  setWatchlistOpen(false);
+
+};
+
 const exportWatchlistToCsv = () => {
 
   if (watchlistItems.length === 0) {
@@ -7134,6 +7175,16 @@ hotspotDisplayFilter={
   {" "}
   {item.longitude.toFixed(5)}
 </div>
+
+<button
+  type="button"
+  className="watchlist-view-button"
+  onClick={() =>
+    focusWatchlistItem(item)
+  }
+>
+  View on Map
+</button>
 
 
 {item.createdAt && (
