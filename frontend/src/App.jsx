@@ -2319,9 +2319,53 @@ function App() {
   // ======================================================
 
   const [watchlistItems, setWatchlistItems] =
-    useState([]);
+  useState(() => {
+
+    try {
+
+      const saved =
+        localStorage.getItem(
+          "minetwin-watchlist"
+        );
+
+      return saved
+        ? JSON.parse(saved)
+        : [];
+
+    } catch (error) {
+
+      console.error(
+        "Unable to load saved watchlist:",
+        error
+      );
+
+      return [];
+
+    }
+
+  });
   const [watchlistOpen, setWatchlistOpen] =
     useState(false);
+
+  useEffect(() => {
+
+  try {
+
+    localStorage.setItem(
+      "minetwin-watchlist",
+      JSON.stringify(watchlistItems)
+    );
+
+  } catch (error) {
+
+    console.error(
+      "Unable to save watchlist:",
+      error
+    );
+
+  }
+
+}, [watchlistItems]);
 
   const [baseMapType, setBaseMapType] =
   useState("satellite");
