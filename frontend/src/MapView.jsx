@@ -2,6 +2,12 @@ import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+const TITILER_BASE_URL =
+  import.meta.env.VITE_TITILER_BASE_URL || "http://127.0.0.1:8000";
+
+const PG_TILESERV_BASE_URL =
+  import.meta.env.VITE_PG_TILESERV_BASE_URL || "http://127.0.0.1:7800";
+
 // ======================================================
 // LULC CONFIGURATION
 // Exact class values from the VAT tables
@@ -542,7 +548,7 @@ const VEGETATION_COLORS = {
 
 function getVegetationTileUrl() {
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(VEGETATION_PATH) +
     "&nodata=0" +
@@ -577,7 +583,7 @@ function getLulcTileUrl(year) {
   );
 
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(
       config.file
@@ -617,7 +623,7 @@ function getNdviTileUrl(year) {
   );
 
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(file) +
     "&nodata=0" +
@@ -644,7 +650,7 @@ function getLstTileUrl(year) {
   }
 
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(file) +
     "&nodata=0" +
@@ -666,7 +672,7 @@ function buildCogTileUrl(path, nodata, colormap) {
     params.set("colormap", JSON.stringify(colormap));
   }
 
-  return `http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?${params.toString()}`;
+  return `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png?${params.toString()}`;
 }
 
 // ======================================================
@@ -699,7 +705,7 @@ function getBsiTileUrl(year) {
   );
 
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(file) +
     "&nodata=" +
@@ -718,7 +724,7 @@ function getBsiTileUrl(year) {
 
 function getMiningTileUrl(year) {
   return (
-    `http://127.0.0.1:7800/mining.mining_${Number(
+    `${PG_TILESERV_BASE_URL}/mining.mining_${Number(
       year
     )}/{z}/{x}/{y}.pbf`
   );
@@ -730,7 +736,7 @@ function getMiningTileUrl(year) {
 
 function getElevationTileUrl() {
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(ELEVATION_PATH) +
     "&nodata=0" +
@@ -1740,7 +1746,7 @@ function getTerrainRgbTileUrl() {
   };
 
   return (
-    "http://127.0.0.1:8000/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png" +
+    `${TITILER_BASE_URL}/cog/tiles/WebMercatorQuad/{z}/{x}/{y}.png` +
     "?url=" +
     encodeURIComponent(ELEVATION_PATH) +
     "&nodata=0" +
@@ -1885,7 +1891,7 @@ roadNetwork: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/transport.road_network_web/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/transport.road_network_web/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -1900,7 +1906,7 @@ railwayNetwork: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/transport.railways_clip/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/transport.railways_clip/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -1915,7 +1921,7 @@ geologyVB: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/geology.geology_vb/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/geology.geology_vb/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -1930,7 +1936,7 @@ geomorphologyVB: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/geology.geomorphology_vb/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/geology.geomorphology_vb/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -1945,7 +1951,7 @@ lineamentVB: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/geology.lineament_vb/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/geology.lineament_vb/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -2118,7 +2124,7 @@ apsi: {
                 "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/admin.ballari_district/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/admin.ballari_district/{z}/{x}/{y}.pbf`
               ],
 
               minzoom:
@@ -2137,7 +2143,7 @@ apsi: {
                 "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/admin.vijayanagara_district/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/admin.vijayanagara_district/{z}/{x}/{y}.pbf`
               ],
 
               minzoom:
@@ -2156,7 +2162,7 @@ apsi: {
                 "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/admin.vb_taluk/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/admin.vb_taluk/{z}/{x}/{y}.pbf`
               ],
 
               minzoom:
@@ -2174,7 +2180,7 @@ apsi: {
               type: "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/environment.drainage_network/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/environment.drainage_network/{z}/{x}/{y}.pbf`
               ],
 
               minzoom: 0,
@@ -2189,7 +2195,7 @@ apsi: {
               type: "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/environment.vb_watershed/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/environment.vb_watershed/{z}/{x}/{y}.pbf`
               ],
 
               minzoom: 0,
@@ -2204,7 +2210,7 @@ apsi: {
               type: "vector",
 
               tiles: [
-                "http://127.0.0.1:7800/mining.expired_mining_lease/{z}/{x}/{y}.pbf"
+                `${PG_TILESERV_BASE_URL}/mining.expired_mining_lease/{z}/{x}/{y}.pbf`
               ],
 
               minzoom: 0,
@@ -2219,7 +2225,7 @@ presentMiningLease: {
   type: "vector",
 
   tiles: [
-    "http://127.0.0.1:7800/mining.mining_lease/{z}/{x}/{y}.pbf"
+    `${PG_TILESERV_BASE_URL}/mining.mining_lease/{z}/{x}/{y}.pbf`
   ],
 
   minzoom: 0,
@@ -5313,7 +5319,7 @@ const colorMap =
 
   const tileUrl =
 
-    "http://127.0.0.1:8000" +
+    `${TITILER_BASE_URL}` +
 
     "/cog/tiles/WebMercatorQuad" +
 

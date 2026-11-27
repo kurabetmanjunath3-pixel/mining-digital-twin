@@ -2,6 +2,15 @@ import { useState, useEffect } from "react";
 import "./App.css";
 import MapView from "./MapView";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
+
+const TITILER_BASE_URL =
+  import.meta.env.VITE_TITILER_BASE_URL || "http://127.0.0.1:8000";
+
+const PG_TILESERV_BASE_URL =
+  import.meta.env.VITE_PG_TILESERV_BASE_URL || "http://127.0.0.1:7800";
+
 const years = [2000, 2005, 2010, 2015, 2020, 2025];
 
 function getFeatureMeta(feature) {
@@ -2509,7 +2518,7 @@ const loadSpatialSample = async (
 
 
     const url =
-      "http://127.0.0.1:8001/api/environment/spatial-sample" +
+      `${API_BASE_URL}/api/environment/spatial-sample` +
       `?latitude=${encodeURIComponent(latitude)}` +
       `&longitude=${encodeURIComponent(longitude)}` +
       `&year=${encodeURIComponent(sampleYear)}`;
@@ -2601,7 +2610,7 @@ const loadHotspotChangeSample = async (
 
 
     const url =
-      "http://127.0.0.1:8001/api/environment/change-sample" +
+      `${API_BASE_URL}/api/environment/change-sample` +
       `?latitude=${encodeURIComponent(latitude)}` +
       `&longitude=${encodeURIComponent(longitude)}` +
       `&year=${encodeURIComponent(selectedYear)}` +
@@ -2664,7 +2673,7 @@ const loadHotspotGrid = async (
 
 
     const url =
-      "http://127.0.0.1:8001/api/environment/change-grid" +
+      `${API_BASE_URL}/api/environment/change-grid` +
       `?year=${encodeURIComponent(selectedYear)}` +
       `&baseline_year=${encodeURIComponent(hotspotBaselineYear)}` +
       `&metric=${encodeURIComponent(metric)}` +
@@ -2730,7 +2739,7 @@ const loadHotspotRaster = async (
 
 
     const url =
-      "http://127.0.0.1:8001/api/environment/change-raster" +
+      `${API_BASE_URL}/api/environment/change-raster` +
       `?year=${encodeURIComponent(selectedYear)}` +
       `&baseline_year=${encodeURIComponent(hotspotBaselineYear)}` +
       `&metric=${encodeURIComponent(metric)}`;
@@ -2811,7 +2820,7 @@ const loadHotspotRaster = async (
     }
 
     const url =
-      "http://127.0.0.1:8001/api/environment/context" +
+      `${API_BASE_URL}/api/environment/context` +
       `?latitude=${latitude}` +
       `&longitude=${longitude}`;
 
@@ -2889,7 +2898,7 @@ const loadHotspotRaster = async (
 
 
     const url =
-      "http://127.0.0.1:8001/api/environment/current" +
+      `${API_BASE_URL}/api/environment/current` +
       `?latitude=${latitude}` +
       `&longitude=${longitude}`;
 
@@ -3017,7 +3026,7 @@ setSelectedFeature(null);
 
       const response =
         await fetch(
-          `http://127.0.0.1:8001/api/search?q=${encodeURIComponent(query)}&limit=20`
+          `${API_BASE_URL}/api/search?q=${encodeURIComponent(query)}&limit=20`
         );
 
       if (!response.ok) {
@@ -3119,7 +3128,7 @@ useEffect(() => {
 
       const response =
         await fetch(
-          "http://127.0.0.1:8001/api/mining/lease-summary"
+          `${API_BASE_URL}/api/mining/lease-summary`
         );
 
       if (!response.ok) {
@@ -3935,7 +3944,7 @@ useEffect(() => {
             async (trendYear) => {
 
               const url =
-                "http://127.0.0.1:8001/api/environment/spatial-sample" +
+                `${API_BASE_URL}/api/environment/spatial-sample` +
                 `?latitude=${encodeURIComponent(latitude)}` +
                 `&longitude=${encodeURIComponent(longitude)}` +
                 `&year=${encodeURIComponent(trendYear)}`;
