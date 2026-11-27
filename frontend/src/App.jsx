@@ -200,7 +200,15 @@ function getFeatureFields(feature) {
       ["Mine Name", p.mine_name],
       ["Mine Code", p.mine_code],
       ["Mineral", p.mineral_na],
-      ["Lease Area", p.lease_area],
+      [
+  "Lease Area",
+  p.lease_area != null
+    ? `${Number(p.lease_area).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })} ha`
+    : "-"
+],
       ["Lease Holder", p.name_of_le],
       ["District", p.district],
       ["Taluka", p.taluka],
@@ -212,7 +220,15 @@ function getFeatureFields(feature) {
   ["Mine Code", p.mine_code],
   ["Mineral", p.mineral_na],
   ["Lease Holder", p.name_of_le],
-  ["Lease Area", p.lease_area],
+  [
+  "Lease Area",
+  p.lease_area != null
+    ? `${Number(p.lease_area).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      })} ha`
+    : "-"
+],
   ["Survey Number", p.survey_num],
   ["End Use", p.end_use],
   ["Mineral Type", p.type_miner],
@@ -5380,160 +5396,6 @@ hotspotDisplayFilter={
 
 )}
 
-{isSelectedLeaseAssessed && (
-
-  <div className="lease-assessment-summary">
-
-    <div className="lease-assessment-summary-header">
-      LEASE ASSESSMENT SUMMARY
-    </div>
-
-
-    {environmentLoading ||
-    environmentContextLoading ||
-    spatialSampleLoading ? (
-
-      <div className="lease-assessment-loading">
-        Assessing lease environment...
-      </div>
-
-    ) : situationAssessment ? (
-
-      <>
-
-        <div className="lease-assessment-summary-grid">
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              Current Situation
-            </span>
-
-            <strong
-  className={`situation-text ${
-    situationAssessment.level || "unknown"
-  }`}
->
-  {situationAssessment.status}
-</strong>
-          </div>
-
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              GIS Environmental Risk
-            </span>
-
-            <strong>
-              {situationAssessment.overallRisk?.label ||
-                "Unavailable"}
-            </strong>
-          </div>
-
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              Risk Score
-            </span>
-
-            <strong>
-              {Number.isFinite(
-                situationAssessment.overallRisk?.percent
-              )
-                ? `${situationAssessment.overallRisk.percent}%`
-                : "Unavailable"}
-            </strong>
-          </div>
-
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              Data Coverage
-            </span>
-
-            <strong>
-              {Number.isFinite(
-                situationAssessment.assessmentCoverage?.percent
-              )
-                ? `${situationAssessment.assessmentCoverage.percent}%`
-                : "Unavailable"}
-            </strong>
-          </div>
-
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              Confidence
-            </span>
-
-            <strong>
-              {situationAssessment.assessmentCoverage
-                ?.confidence || "Unavailable"}
-            </strong>
-          </div>
-
-
-          <div className="lease-assessment-summary-item">
-            <span>
-              Assessment Year
-            </span>
-
-            <strong>
-              {situationAssessment.gisYear ?? year}
-            </strong>
-          </div>
-
-        </div>
-
-
-        {situationAssessment.keyRiskDrivers?.length > 0 && (
-
-          <div className="lease-assessment-drivers">
-
-            <div className="lease-assessment-subtitle">
-              KEY RISK DRIVERS
-            </div>
-
-            {situationAssessment.keyRiskDrivers.map(
-              (driver) => (
-
-                <div
-                  className="lease-assessment-driver"
-                  key={driver.label}
-                >
-
-                  <span>
-                    {driver.rank}. {driver.label}
-                  </span>
-
-                  <strong>
-                    {driver.risk?.label ||
-                      "Unavailable"}
-                  </strong>
-
-                </div>
-
-              )
-            )}
-
-          </div>
-
-        )}
-
-      </>
-
-    ) : (
-
-      <div className="lease-assessment-loading">
-        Lease assessment unavailable.
-      </div>
-
-    )}
-
-  </div>
-
-)}
-
-
     <div className="feature-inspector-section-label">
   ATTRIBUTES
 </div>
@@ -7200,17 +7062,13 @@ hotspotDisplayFilter={
         <div>
           <span>LEASE AREA</span>
           <strong>
-            {
-              Number(
-                leaseAssessmentTarget.leaseArea
-              ).toLocaleString(
-                "en-IN",
-                {
-                  maximumFractionDigits: 2
-                }
-              )
-            }
-          </strong>
+  {Number(
+    leaseAssessmentTarget.leaseArea
+  ).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })} ha
+</strong>
         </div>
       )}
 
@@ -7273,8 +7131,8 @@ hotspotDisplayFilter={
           <div
             className={
               `lease-assessment-status-card current-situation ${
-  situationAssessment.level || "unknown"
-}`
+                situationAssessment.level || "unknown"
+              }`
             }
           >
 
@@ -7358,8 +7216,8 @@ hotspotDisplayFilter={
                       <div className="lease-assessment-driver-info">
 
                         <strong>
-  {driver.label}
-</strong>
+                          {driver.label}
+                        </strong>
 
                         <small>
                           {driver.value}
@@ -7387,6 +7245,63 @@ hotspotDisplayFilter={
           </div>
 
         )}
+
+        {/* =========================================
+    ACTION GUIDANCE
+========================================= */}
+
+{situationAssessment.actionGuidance?.length > 0 && (
+
+  <div className="assessment-action-section">
+
+    <div className="lease-assessment-subtitle">
+      ACTION GUIDANCE
+    </div>
+
+    {situationAssessment.actionGuidance.map(
+      (item, index) => (
+
+        <div
+          className="assessment-action-row"
+          key={`${item.domain}-${index}`}
+        >
+
+          <div className="assessment-action-top">
+
+            <span>
+              {item.domain}
+            </span>
+
+            <strong
+              className={
+                item.priority === "Critical"
+                  ? "action-critical"
+                  : item.priority === "High"
+                    ? "action-high"
+                    : "action-routine"
+              }
+            >
+              {item.priority}
+            </strong>
+
+          </div>
+
+          <p>
+            {item.action}
+          </p>
+
+          <small>
+            {item.detail}
+          </small>
+
+        </div>
+
+      )
+    )}
+
+  </div>
+
+)}
 
 
         {situationAssessment.assessmentCoverage && (
