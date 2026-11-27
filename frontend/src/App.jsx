@@ -3494,11 +3494,12 @@ const hotspotSeverity = (() => {
             hotspotSeverity?.label ??
             "Unknown",
 
-          inspectionStatus:
-            "Open",
+          inspectionStatus: "Open",
 
-          note:
-            ""
+note: "",
+
+createdAt:
+  new Date().toISOString()
 
         }
       ];
@@ -3573,6 +3574,114 @@ const removeWatchlistItem = (
 
 };
 
+const exportWatchlistToCsv = () => {
+
+  if (watchlistItems.length === 0) {
+    return;
+  }
+
+  const escapeCsv = (value) => {
+
+    const text =
+      value == null
+        ? ""
+        : String(value);
+
+    return `"${text.replaceAll('"', '""')}"`;
+
+  };
+
+
+  const headers = [
+    "Metric",
+    "Baseline Year",
+    "Selected Year",
+    "Latitude",
+    "Longitude",
+    "Change",
+    "Change Status",
+    "Severity",
+    "Inspection Status",
+    "Inspection Note",
+    "Saved At"
+  ];
+
+
+  const rows =
+    watchlistItems.map(
+      (item) => [
+
+        item.metric,
+        item.baselineYear,
+        item.year,
+
+        Number(item.latitude).toFixed(5),
+        Number(item.longitude).toFixed(5),
+
+        item.change,
+        item.status,
+        item.severity,
+
+        item.inspectionStatus,
+        item.note,
+
+        item.createdAt
+          ? new Date(
+              item.createdAt
+            ).toLocaleString("en-IN")
+          : ""
+
+      ]
+    );
+
+
+  const csv =
+    [
+      headers,
+      ...rows
+    ]
+      .map(
+        (row) =>
+          row.map(
+            escapeCsv
+          ).join(",")
+      )
+      .join("\n");
+
+
+  const blob =
+    new Blob(
+      [csv],
+      {
+        type:
+          "text/csv;charset=utf-8;"
+      }
+    );
+
+
+  const url =
+    URL.createObjectURL(blob);
+
+
+  const link =
+    document.createElement("a");
+
+  link.href = url;
+
+  link.download =
+    `minetwin_watchlist_${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+
+  document.body.appendChild(link);
+
+  link.click();
+
+  document.body.removeChild(link);
+
+  URL.revokeObjectURL(url);
+
+};
 
 
 // ======================================================
@@ -6926,15 +7035,31 @@ hotspotDisplayFilter={
       </div>
 
 
-      <button
-        type="button"
-        className="watchlist-close-button"
-        onClick={() =>
-          setWatchlistOpen(false)
-        }
-      >
-        ×
-      </button>
+      <div className="watchlist-header-actions">
+
+  {watchlistItems.length > 0 && (
+
+    <button
+      type="button"
+      className="watchlist-export-button"
+      onClick={exportWatchlistToCsv}
+    >
+      Export CSV
+    </button>
+
+  )}
+
+  <button
+    type="button"
+    className="watchlist-close-button"
+    onClick={() =>
+      setWatchlistOpen(false)
+    }
+  >
+    ×
+  </button>
+
+</div>
 
     </div>
 
@@ -7005,17 +7130,41 @@ hotspotDisplayFilter={
 
 
               <div className="watchlist-coordinates">
-                {item.latitude.toFixed(5)},
-                {" "}
-                {item.longitude.toFixed(5)}
-              </div>
+  {item.latitude.toFixed(5)},
+  {" "}
+  {item.longitude.toFixed(5)}
+</div>
 
 
-              <div className="watchlist-change">
+{item.createdAt && (
 
-                <span>
-                  CHANGE
-                </span>
+  <div className="watchlist-saved-time">
+
+    Saved{" "}
+
+    {new Date(
+      item.createdAt
+    ).toLocaleString(
+      "en-IN",
+      {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      }
+    )}
+
+  </div>
+
+)}
+
+
+<div className="watchlist-change">
+
+  <span>
+    CHANGE
+  </span>
 
                 <strong>
                   {Number(item.change) > 0

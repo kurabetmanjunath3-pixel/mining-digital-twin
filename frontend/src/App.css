@@ -8944,3 +8944,42 @@ input {
 .watchlist-add-button:active {
   transform: translateY(0);
 }
+
+.watchlist-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.watchlist-export-button {
+  padding: 7px 11px;
+
+  border: 1px solid rgba(76, 175, 80, 0.55);
+  border-radius: 7px;
+
+  background: rgba(76, 175, 80, 0.12);
+
+  color: #8ee99a;
+
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.3px;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.watchlist-export-button:hover {
+  background: rgba(76, 175, 80, 0.22);
+  border-color: rgba(76, 175, 80, 0.85);
+
+  transform: translateY(-1px);
+}
+
+.watchlist-saved-time {
+  margin-top: 5px;
+
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.48);
+}
