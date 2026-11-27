@@ -547,6 +547,124 @@ def database_health():
         }
 
 # ============================================================
+# MINING LEASE SUMMARY
+# ============================================================
+
+@app.get("/api/mining/lease-summary")
+def mining_lease_summary():
+
+    try:
+
+        with get_db_connection() as conn:
+
+            with conn.cursor(
+                row_factory=dict_row
+            ) as cur:
+
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS lease_count,
+                        COALESCE(
+                            SUM(lease_area),
+                            0
+                        ) AS total_lease_area
+                    FROM mining.mining_lease;
+                    """
+                )
+
+                present = cur.fetchone()
+
+
+                cur.execute(
+                    """
+                    SELECT
+                        COUNT(*) AS lease_count,
+                        COALESCE(
+                            SUM(lease_area),
+                            0
+                        ) AS total_lease_area
+                    FROM mining.expired_mining_lease;
+                    """
+                )
+
+                expired = cur.fetchone()
+
+
+                cur.execute(
+                    """
+                    SELECT
+                        mineral_na AS mineral,
+                        COUNT(*) AS lease_count
+                    FROM mining.mining_lease
+                    WHERE
+                        mineral_na IS NOT NULL
+                        AND TRIM(mineral_na) <> ''
+                    GROUP BY mineral_na
+                    ORDER BY lease_count DESC
+                    LIMIT 5;
+                    """
+                )
+
+                minerals = cur.fetchall()
+
+
+        return {
+
+            "status": "ok",
+
+            "present": {
+                "lease_count":
+                    present["lease_count"],
+
+                "total_lease_area":
+                    round(
+                        float(
+                            present[
+                                "total_lease_area"
+                            ]
+                        ),
+                        2
+                    )
+            },
+
+            "expired": {
+                "lease_count":
+                    expired["lease_count"],
+
+                "total_lease_area":
+                    round(
+                        float(
+                            expired[
+                                "total_lease_area"
+                            ]
+                        ),
+                        2
+                    )
+            },
+
+            "top_minerals": [
+                {
+                    "mineral":
+                        row["mineral"],
+
+                    "lease_count":
+                        row["lease_count"]
+                }
+
+                for row in minerals
+            ]
+        }
+
+
+    except Exception as exc:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
+        )
+
+# ============================================================
 # GIS ENVIRONMENTAL RASTER SAMPLE
 # ============================================================
 

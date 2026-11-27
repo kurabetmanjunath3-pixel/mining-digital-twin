@@ -7708,3 +7708,1018 @@ input {
   }
 
 }
+
+.lease-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lease-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lease-summary-card {
+  border-radius: 8px;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.03);
+}
+
+.lease-summary-card span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  opacity: 0.7;
+}
+
+.lease-summary-card strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 22px;
+}
+
+.lease-summary-card small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.lease-summary-card.present {
+  border-left: 3px solid #00c853;
+}
+
+.lease-summary-card.expired {
+  border-left: 3px solid #ff8c42;
+}
+
+.lease-summary-section-title {
+  font-size: 10px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin-top: 2px;
+}
+
+.lease-mineral-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lease-mineral-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.035);
+  font-size: 11px;
+}
+
+.lease-mineral-row strong {
+  font-size: 12px;
+}
+
+.lease-summary-note {
+  font-size: 9px;
+  line-height: 1.4;
+  opacity: 0.5;
+}
+
+.lease-summary-message {
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.lease-summary-message.error {
+  color: #ff8c42;
+}
+
+.lease-comparison {
+  padding: 9px;
+  border-radius: 7px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid rgba(255,255,255,0.07);
+}
+
+.lease-comparison-title {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  opacity: 0.65;
+  margin-bottom: 7px;
+}
+
+.lease-comparison-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 10px;
+}
+
+.lease-comparison-row strong {
+  font-size: 11px;
+}
+
+.lease-comparison-status {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  font-size: 10px;
+  line-height: 1.4;
+  opacity: 0.75;
+}
+
+/* =====================================================
+   RIGHT PANEL - READABILITY IMPROVEMENT
+===================================================== */
+
+.main-layout {
+  grid-template-columns:
+    250px
+    minmax(0, 1fr)
+    360px;
+}
+
+.right-panel {
+  width: 360px;
+  flex: 0 0 360px;
+  padding-left: 14px;
+  padding-right: 14px;
+  font-size: 13px;
+}
+
+/* Panel headings */
+.right-panel .panel-section h2 {
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+
+/* Live Environment */
+.right-panel .environment-kicker {
+  font-size: 13px;
+}
+
+.right-panel .environment-subtitle {
+  font-size: 11px;
+}
+
+.right-panel .environment-location-info span {
+  font-size: 10px;
+}
+
+.right-panel .environment-location-info strong {
+  font-size: 12px;
+}
+
+/* Environment cards */
+.right-panel .environment-quick-card-top span {
+  font-size: 10px;
+}
+
+.right-panel .environment-quick-card-top strong {
+  font-size: 10px;
+}
+
+.right-panel .environment-quick-card-value {
+  font-size: 14px;
+}
+
+.right-panel .environment-quick-card-subtitle {
+  font-size: 11px;
+}
+
+/* Assessment */
+.right-panel .assessment-overall span {
+  font-size: 10px;
+}
+
+.right-panel .assessment-overall strong {
+  font-size: 16px;
+}
+
+.right-panel .assessment-overall small {
+  font-size: 11px;
+}
+
+.right-panel .assessment-indicator-row {
+  font-size: 12px;
+}
+
+.right-panel .assessment-gis-row {
+  font-size: 12px;
+}
+
+.right-panel .assessment-gis-row small {
+  font-size: 10px;
+}
+
+/* Legend */
+.right-panel .legend-title {
+  font-size: 13px;
+}
+
+.right-panel .legend-item {
+  font-size: 12px;
+}
+
+/* Inspector */
+.right-panel .inspector {
+  font-size: 12px;
+}
+
+.right-panel .inspector strong {
+  font-size: 13px;
+}
+
+.right-panel .inspector p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Mining Lease Summary */
+.right-panel .lease-summary-card span {
+  font-size: 11px;
+}
+
+.right-panel .lease-summary-card strong {
+  font-size: 24px;
+}
+
+.right-panel .lease-summary-card small {
+  font-size: 11px;
+}
+
+.right-panel .lease-summary-section-title,
+.right-panel .lease-comparison-title {
+  font-size: 11px;
+}
+
+.right-panel .lease-comparison-row {
+  font-size: 11px;
+}
+
+.right-panel .lease-comparison-row strong {
+  font-size: 12px;
+}
+
+.right-panel .lease-comparison-status {
+  font-size: 11px;
+}
+
+.right-panel .lease-mineral-row {
+  font-size: 12px;
+}
+
+.right-panel .lease-mineral-row strong {
+  font-size: 13px;
+}
+
+.right-panel .lease-summary-note {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Environment Summary */
+.right-panel .metric {
+  font-size: 12px;
+}
+
+.right-panel .metric strong {
+  font-size: 13px;
+}
+
+/* =====================================================
+   SITUATION ASSESSMENT - READABILITY
+===================================================== */
+
+.right-panel .environment-inline-popup {
+  font-size: 12px;
+}
+
+/* Section headings */
+.right-panel .assessment-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+}
+
+/* GIS Conditions */
+.right-panel .assessment-gis-header span,
+.right-panel .assessment-gis-header strong {
+  font-size: 11px;
+}
+
+.right-panel .assessment-gis-row > div > span {
+  font-size: 12px;
+}
+
+.right-panel .assessment-gis-row > strong {
+  font-size: 12px;
+}
+
+.right-panel .assessment-gis-row small {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+/* Environmental risk domains */
+.right-panel .assessment-domain-info span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.right-panel .assessment-domain-info small {
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.right-panel .assessment-domain-row > strong {
+  font-size: 11.5px;
+}
+
+/* Historical risk trend */
+.right-panel .assessment-trend-year {
+  font-size: 11px;
+}
+
+.right-panel .assessment-trend-row strong {
+  font-size: 11px;
+}
+
+.right-panel .assessment-trend-row small {
+  font-size: 10px;
+}
+
+/* Selected year vs baseline */
+.right-panel .assessment-year-comparison-grid span {
+  font-size: 10px;
+}
+
+.right-panel .assessment-year-comparison-grid strong {
+  font-size: 14px;
+}
+
+.right-panel .assessment-year-comparison-status {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Trend summary */
+.right-panel .assessment-trend-summary-grid span {
+  font-size: 10px;
+}
+
+.right-panel .assessment-trend-summary-grid strong {
+  font-size: 13px;
+}
+
+.right-panel .assessment-trend-summary-grid small {
+  font-size: 10px;
+}
+
+/* Domain change drivers */
+.right-panel .assessment-domain-change-subtitle {
+  font-size: 10.5px;
+}
+
+.right-panel .assessment-domain-change-row {
+  font-size: 11.5px;
+}
+
+.right-panel .assessment-domain-change-row span {
+  font-size: 11.5px;
+}
+
+.right-panel .assessment-domain-change-row strong {
+  font-size: 11.5px;
+}
+
+.right-panel .assessment-domain-change-row small {
+  font-size: 10px;
+}
+
+/* Historical change insight */
+.right-panel .assessment-change-insight > strong {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-top: 6px;
+}
+
+.right-panel .assessment-change-insight p {
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+/* Historical trend input basis */
+.right-panel .assessment-trend-basis-group span {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.right-panel .assessment-trend-basis-group strong {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.right-panel .assessment-trend-basis-note {
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* Key risk drivers */
+.right-panel .assessment-driver-rank {
+  font-size: 11px;
+}
+
+.right-panel .assessment-driver-info span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.right-panel .assessment-driver-info small {
+  font-size: 10.5px;
+}
+
+.right-panel .assessment-driver-row > strong {
+  font-size: 11px;
+}
+
+/* Action guidance */
+.right-panel .assessment-action-top span {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.right-panel .assessment-action-top strong {
+  font-size: 10px;
+}
+
+.right-panel .assessment-action-row p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.right-panel .assessment-action-row small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Why this status */
+.right-panel .assessment-reason p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.right-panel .assessment-reason > span {
+  font-size: 10px;
+}
+
+/* Location and methodology */
+.right-panel .assessment-context span {
+  font-size: 10px;
+}
+
+.right-panel .assessment-context strong {
+  font-size: 11.5px;
+}
+
+.right-panel .assessment-method-note {
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.lease-assessment-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+
+  border: 1px solid rgba(0, 230, 118, 0.45);
+  border-radius: 7px;
+
+  background: rgba(0, 200, 83, 0.10);
+  color: #dfffea;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.lease-assessment-button:hover {
+  background: rgba(0, 200, 83, 0.18);
+}
+
+.lease-assessment-button:focus-visible {
+  outline: 2px solid #00e676;
+  outline-offset: 2px;
+}
+
+/* =====================================================
+   LEASE ENVIRONMENTAL ASSESSMENT
+===================================================== */
+
+.lease-assessment-header {
+  margin-bottom: 14px;
+  padding: 13px;
+
+  border: 1px solid rgba(0, 230, 118, 0.24);
+  border-left: 3px solid #00c853;
+
+  border-radius: 8px;
+
+  background:
+    rgba(0, 200, 83, 0.055);
+}
+
+.lease-assessment-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lease-assessment-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  color: #7ed99d;
+}
+
+.lease-assessment-name {
+  margin-top: 4px;
+
+  font-size: 17px;
+  font-weight: 700;
+
+  color: #f1f7f2;
+}
+
+.lease-assessment-clear {
+  padding: 5px 9px;
+
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 5px;
+
+  background: rgba(255,255,255,0.04);
+  color: inherit;
+
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.lease-assessment-meta {
+  display: grid;
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 8px;
+
+  margin-top: 12px;
+}
+
+.lease-assessment-meta > div {
+  padding: 7px 8px;
+
+  border-radius: 5px;
+
+  background:
+    rgba(255,255,255,0.035);
+}
+
+.lease-assessment-meta .wide {
+  grid-column: 1 / -1;
+}
+
+.lease-assessment-meta span {
+  display: block;
+
+  margin-bottom: 3px;
+
+  font-size: 9px;
+  letter-spacing: 0.5px;
+
+  opacity: 0.6;
+}
+
+.lease-assessment-meta strong {
+  display: block;
+
+  font-size: 12px;
+  line-height: 1.4;
+
+  overflow-wrap: anywhere;
+}
+
+.lease-assessment-location {
+  margin-top: 10px;
+
+  font-size: 10.5px;
+  line-height: 1.5;
+
+  opacity: 0.8;
+}
+
+.lease-assessment-location strong {
+  font-size: 11px;
+}
+
+.lease-assessment-note {
+  margin-top: 7px;
+
+  font-size: 10px;
+  line-height: 1.5;
+
+  opacity: 0.55;
+}
+
+/* =====================================================
+   LEASE ASSESSMENT SUMMARY
+===================================================== */
+
+.lease-assessment-summary {
+  margin-bottom: 14px;
+  padding: 13px;
+
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 8px;
+
+  background: rgba(255,255,255,0.025);
+}
+
+.lease-assessment-summary-title {
+  margin-bottom: 10px;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+
+  color: #a9c6af;
+}
+
+.lease-assessment-loading {
+  padding: 10px;
+
+  border-radius: 6px;
+
+  background: rgba(255,255,255,0.03);
+
+  font-size: 11px;
+  line-height: 1.5;
+
+  opacity: 0.75;
+}
+
+.lease-assessment-status-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  gap: 8px;
+}
+
+.lease-assessment-status-card {
+  padding: 10px;
+
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 7px;
+
+  background: rgba(255,255,255,0.025);
+}
+
+.lease-assessment-status-card span {
+  display: block;
+
+  margin-bottom: 5px;
+
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+
+  opacity: 0.65;
+}
+
+.lease-assessment-status-card strong {
+  display: block;
+
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.lease-assessment-status-card small {
+  display: block;
+
+  margin-top: 4px;
+
+  font-size: 10px;
+
+  opacity: 0.65;
+}
+
+
+/* Current situation */
+
+.lease-assessment-status-card.situation.normal {
+  border-left: 3px solid #67c587;
+}
+
+.lease-assessment-status-card.situation.watch {
+  border-left: 3px solid #d7ba55;
+}
+
+.lease-assessment-status-card.situation.attention {
+  border-left: 3px solid #e58a45;
+}
+
+.lease-assessment-status-card.situation.high {
+  border-left: 3px solid #dc5a51;
+}
+
+
+/* GIS risk */
+
+.lease-assessment-status-card.gis-risk.very-low {
+  border-left: 3px solid #68ba82;
+}
+
+.lease-assessment-status-card.gis-risk.low {
+  border-left: 3px solid #8fbe68;
+}
+
+.lease-assessment-status-card.gis-risk.moderate {
+  border-left: 3px solid #d0b950;
+}
+
+.lease-assessment-status-card.gis-risk.high {
+  border-left: 3px solid #df8548;
+}
+
+.lease-assessment-status-card.gis-risk.very-high {
+  border-left: 3px solid #d65750;
+}
+
+
+/* Risk drivers */
+
+.lease-assessment-drivers {
+  margin-top: 12px;
+}
+
+.lease-assessment-subtitle {
+  margin-bottom: 7px;
+
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+
+  opacity: 0.65;
+}
+
+.lease-assessment-driver-row {
+  display: grid;
+
+  grid-template-columns:
+    24px
+    minmax(0, 1fr)
+    auto;
+
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 7px 0;
+
+  border-bottom:
+    1px solid rgba(255,255,255,0.05);
+}
+
+.lease-assessment-driver-row:last-child {
+  border-bottom: none;
+}
+
+.lease-assessment-driver-rank {
+  width: 23px;
+  height: 23px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: rgba(255,255,255,0.05);
+
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.lease-assessment-driver-info {
+  min-width: 0;
+}
+
+.lease-assessment-driver-info strong {
+  display: block;
+
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.lease-assessment-driver-info small {
+  display: block;
+
+  margin-top: 2px;
+
+  font-size: 10px;
+  line-height: 1.35;
+
+  opacity: 0.65;
+}
+
+.lease-assessment-driver-row > span {
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+
+/* Coverage */
+
+.lease-assessment-coverage {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1fr)
+    auto;
+
+  gap: 2px 8px;
+
+  margin-top: 10px;
+  padding-top: 9px;
+
+  border-top:
+    1px solid rgba(255,255,255,0.06);
+}
+
+.lease-assessment-coverage span {
+  font-size: 9px;
+  font-weight: 700;
+
+  opacity: 0.6;
+}
+
+.lease-assessment-coverage strong {
+  font-size: 12px;
+}
+
+.lease-assessment-coverage small {
+  grid-column: 1 / -1;
+
+  font-size: 9.5px;
+
+  opacity: 0.55;
+}
+
+.lease-assessment-summary-note {
+  margin-top: 9px;
+
+  font-size: 9.5px;
+  line-height: 1.45;
+
+  opacity: 0.55;
+}
+
+.lease-assessment-summary {
+  margin: 14px 0 16px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(15, 23, 20, 0.92);
+}
+
+.lease-assessment-summary-header {
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #9fb6a7;
+}
+
+.lease-assessment-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.lease-assessment-summary-item {
+  padding: 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.lease-assessment-summary-item span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 11px;
+  color: #8fa39a;
+}
+
+.lease-assessment-summary-item strong {
+  display: block;
+  font-size: 14px;
+  color: #f3f7f5;
+}
+
+.lease-assessment-subtitle {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: #8fa39a;
+}
+
+.lease-assessment-driver {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+}
+
+.lease-assessment-driver:last-child {
+  border-bottom: none;
+}
+
+.lease-assessment-driver span {
+  color: #c5d1cb;
+}
+
+.lease-assessment-driver strong {
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.lease-assessment-loading {
+  padding: 10px 0 2px;
+  font-size: 12px;
+  color: #8fa39a;
+}
+
+.risk-text {
+  font-weight: 700;
+}
+
+.risk-text.very-low {
+  color: #43a047;
+}
+
+.risk-text.low {
+  color: #7cb342;
+}
+
+.risk-text.moderate {
+  color: #f9a825;
+}
+
+.risk-text.high {
+  color: #ef6c00;
+}
+
+.risk-text.very-high {
+  color: #e53935;
+}
+
+.risk-text.unknown {
+  color: #9aa5a0;
+}
+
+.situation-text {
+  font-weight: 700;
+}
+
+.situation-text.normal {
+  color: #43a047;
+}
+
+.situation-text.watch {
+  color: #f9a825;
+}
+
+.situation-text.attention {
+  color: #ef6c00;
+}
+
+.situation-text.high {
+  color: #e53935;
+}
+
+.situation-text.unknown {
+  color: #9aa5a0;
+}

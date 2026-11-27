@@ -1832,13 +1832,6 @@ satellite: {
 
   maxzoom: 17,
 
-  bounds: [
-    75.65,
-    14.48,
-    77.19,
-    15.86
-  ],
-
   attribution:
     "Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
 },

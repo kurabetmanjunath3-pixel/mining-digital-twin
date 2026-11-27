@@ -2308,7 +2308,7 @@ function App() {
     useState(false);
 
   const [baseMapType, setBaseMapType] =
-  useState("street");
+  useState("satellite");
 
   // ======================================================
   // LEGENDS / FEATURE INSPECTOR / SEARCH
@@ -2318,6 +2318,10 @@ function App() {
   const [ndviLegend, setNdviLegend] = useState([]);
   const [selectedFeature, setSelectedFeature] =
     useState(null);
+    const [
+  leaseAssessmentTarget,
+  setLeaseAssessmentTarget
+] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
@@ -2368,38 +2372,47 @@ function App() {
   const [gisRiskTrendError, setGisRiskTrendError] =
     useState("");
 
+  const [miningLeaseSummary, setMiningLeaseSummary] =
+  useState(null);
+
+const [miningLeaseSummaryLoading, setMiningLeaseSummaryLoading] =
+  useState(false);
+
+const [miningLeaseSummaryError, setMiningLeaseSummaryError] =
+  useState("");
+
   // ======================================================
   // MAP LAYER VISIBILITY
   // ======================================================
 
   const [layers, setLayers] = useState({
-    baseMap: true,
-    mining: true,
-    vegetationLoss: true,
-    districtBoundary: false,
-    talukBoundary: false,
-    lulc: false,
-    ndvi: false,
-    lst: false,
-    bsi: false,
-    drainageDensity: false,
-    turbidity: false,
-    waterShrinkage: false,
-    soilType: false,
-    soilErosion: false,
-    airPollution: false,
-    apsi: false,
-    elevation: false,
-    geology: false,
-    geomorphology: false,
-    lineament: false,
-    drainage: false,
-    expiredMiningLease: false,
-    presentMiningLease: false,
-    watershed: false,
-    roadNetwork: false,
-    railwayNetwork: false
-  });
+  baseMap: true,
+  mining: false,
+  vegetationLoss: false,
+  districtBoundary: true,
+  talukBoundary: false,
+  lulc: false,
+  ndvi: false,
+  lst: false,
+  bsi: false,
+  drainageDensity: false,
+  turbidity: false,
+  waterShrinkage: false,
+  soilType: false,
+  soilErosion: false,
+  airPollution: false,
+  apsi: false,
+  elevation: false,
+  geology: false,
+  geomorphology: false,
+  lineament: false,
+  drainage: false,
+  expiredMiningLease: false,
+  presentMiningLease: true,
+  watershed: false,
+  roadNetwork: false,
+  railwayNetwork: false
+});
 
 const loadSpatialSample = async (
   point = environmentPoint,
@@ -3032,6 +3045,68 @@ useEffect(() => {
   environmentPoint.longitude,
   year
 ]);
+
+useEffect(() => {
+
+  let cancelled = false;
+
+  const loadMiningLeaseSummary = async () => {
+
+    try {
+
+      setMiningLeaseSummaryLoading(true);
+      setMiningLeaseSummaryError("");
+
+      const response =
+        await fetch(
+          "http://127.0.0.1:8001/api/mining/lease-summary"
+        );
+
+      if (!response.ok) {
+        throw new Error(
+          "Mining lease summary request failed"
+        );
+      }
+
+      const data =
+        await response.json();
+
+      if (!cancelled) {
+        setMiningLeaseSummary(data);
+      }
+
+    } catch (error) {
+
+      console.error(
+        "Mining lease summary error:",
+        error
+      );
+
+      if (!cancelled) {
+        setMiningLeaseSummary(null);
+
+        setMiningLeaseSummaryError(
+          "Mining lease summary unavailable"
+        );
+      }
+
+    } finally {
+
+      if (!cancelled) {
+        setMiningLeaseSummaryLoading(false);
+      }
+
+    }
+
+  };
+
+  loadMiningLeaseSummary();
+
+  return () => {
+    cancelled = true;
+  };
+
+}, []);
 
 useEffect(() => {
 
@@ -3743,7 +3818,8 @@ useEffect(() => {
 
 
 const handleEnvironmentPointSelect = (
-  point
+  point,
+  options = {}
 ) => {
 
   const nextPoint = {
@@ -3759,6 +3835,12 @@ const handleEnvironmentPointSelect = (
       )
 
   };
+
+  if (
+  !options.preserveLeaseAssessment
+) {
+  setLeaseAssessmentTarget(null);
+}
 
 
   // Clear data belonging to the previous point
@@ -3788,6 +3870,87 @@ const handleEnvironmentPointSelect = (
 
 };
 
+// ======================================================
+// PRESENT MINING LEASE ASSESSMENT
+// Uses lease centroid as assessment location
+// ======================================================
+
+const handleAssessSelectedLease = () => {
+
+  if (
+    !selectedFeature ||
+    selectedFeature.layerId !==
+      "present-mining-lease-fill"
+  ) {
+    return;
+  }
+
+  const properties =
+    selectedFeature.properties || {};
+
+  const latitude =
+    Number(
+      properties.centrd_lat
+    );
+
+  const longitude =
+    Number(
+      properties.cenrd_long
+    );
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude)
+  ) {
+
+    console.warn(
+      "Selected lease does not have valid centroid coordinates."
+    );
+
+    return;
+  }
+
+  setLeaseAssessmentTarget({
+    mineName:
+      properties.mine_name ||
+      "Present Mining Lease",
+
+    mineCode:
+      properties.mine_code ||
+      null,
+
+    mineral:
+      properties.mineral_na ||
+      null,
+
+    leaseHolder:
+      properties.name_of_le ||
+      null,
+
+    leaseArea:
+      properties.lease_area ??
+      null,
+
+    latitude,
+    longitude
+  });
+
+  handleEnvironmentPointSelect(
+  {
+    latitude,
+    longitude
+  },
+  {
+    preserveLeaseAssessment: true
+  }
+);
+
+  setEnvironmentPopup(
+    "assessment"
+  );
+
+};
+
 
   // =============================================
   // SEARCH - ENTER KEY
@@ -3811,6 +3974,25 @@ const handleEnvironmentPointSelect = (
     environmentData,
     environmentContext,
     spatialSample
+  );
+
+  const isSelectedLeaseAssessed =
+  selectedFeature?.layerId ===
+    "present-mining-lease-fill" &&
+  leaseAssessmentTarget &&
+  (
+    (
+      leaseAssessmentTarget.mineCode &&
+      selectedFeature.properties?.mine_code &&
+      String(leaseAssessmentTarget.mineCode) ===
+        String(selectedFeature.properties.mine_code)
+    ) ||
+    (
+      leaseAssessmentTarget.mineName &&
+      selectedFeature.properties?.mine_name &&
+      leaseAssessmentTarget.mineName ===
+        selectedFeature.properties.mine_name
+    )
   );
 
   // ======================================================
@@ -5182,6 +5364,174 @@ hotspotDisplayFilter={
       </button>
 
     </div>
+
+    {selectedFeature.layerId ===
+  "present-mining-lease-fill" && (
+
+  <button
+    type="button"
+    className="lease-assessment-button"
+    onClick={
+      handleAssessSelectedLease
+    }
+  >
+    Assess This Lease
+  </button>
+
+)}
+
+{isSelectedLeaseAssessed && (
+
+  <div className="lease-assessment-summary">
+
+    <div className="lease-assessment-summary-header">
+      LEASE ASSESSMENT SUMMARY
+    </div>
+
+
+    {environmentLoading ||
+    environmentContextLoading ||
+    spatialSampleLoading ? (
+
+      <div className="lease-assessment-loading">
+        Assessing lease environment...
+      </div>
+
+    ) : situationAssessment ? (
+
+      <>
+
+        <div className="lease-assessment-summary-grid">
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              Current Situation
+            </span>
+
+            <strong
+  className={`situation-text ${
+    situationAssessment.level || "unknown"
+  }`}
+>
+  {situationAssessment.status}
+</strong>
+          </div>
+
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              GIS Environmental Risk
+            </span>
+
+            <strong>
+              {situationAssessment.overallRisk?.label ||
+                "Unavailable"}
+            </strong>
+          </div>
+
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              Risk Score
+            </span>
+
+            <strong>
+              {Number.isFinite(
+                situationAssessment.overallRisk?.percent
+              )
+                ? `${situationAssessment.overallRisk.percent}%`
+                : "Unavailable"}
+            </strong>
+          </div>
+
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              Data Coverage
+            </span>
+
+            <strong>
+              {Number.isFinite(
+                situationAssessment.assessmentCoverage?.percent
+              )
+                ? `${situationAssessment.assessmentCoverage.percent}%`
+                : "Unavailable"}
+            </strong>
+          </div>
+
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              Confidence
+            </span>
+
+            <strong>
+              {situationAssessment.assessmentCoverage
+                ?.confidence || "Unavailable"}
+            </strong>
+          </div>
+
+
+          <div className="lease-assessment-summary-item">
+            <span>
+              Assessment Year
+            </span>
+
+            <strong>
+              {situationAssessment.gisYear ?? year}
+            </strong>
+          </div>
+
+        </div>
+
+
+        {situationAssessment.keyRiskDrivers?.length > 0 && (
+
+          <div className="lease-assessment-drivers">
+
+            <div className="lease-assessment-subtitle">
+              KEY RISK DRIVERS
+            </div>
+
+            {situationAssessment.keyRiskDrivers.map(
+              (driver) => (
+
+                <div
+                  className="lease-assessment-driver"
+                  key={driver.label}
+                >
+
+                  <span>
+                    {driver.rank}. {driver.label}
+                  </span>
+
+                  <strong>
+                    {driver.risk?.label ||
+                      "Unavailable"}
+                  </strong>
+
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        )}
+
+      </>
+
+    ) : (
+
+      <div className="lease-assessment-loading">
+        Lease assessment unavailable.
+      </div>
+
+    )}
+
+  </div>
+
+)}
 
 
     <div className="feature-inspector-section-label">
@@ -6779,6 +7129,308 @@ hotspotDisplayFilter={
         )}
 
       </div>
+
+    )}
+
+  </div>
+
+)}
+
+{leaseAssessmentTarget && (
+
+  <div className="lease-assessment-header">
+
+    <div className="lease-assessment-header-top">
+
+      <div>
+
+        <div className="lease-assessment-kicker">
+          LEASE ENVIRONMENTAL ASSESSMENT
+        </div>
+
+        <div className="lease-assessment-name">
+          {leaseAssessmentTarget.mineName}
+        </div>
+
+      </div>
+
+      <button
+        type="button"
+        className="lease-assessment-clear"
+        onClick={() =>
+          setLeaseAssessmentTarget(null)
+        }
+      >
+        Clear
+      </button>
+
+    </div>
+
+
+    <div className="lease-assessment-meta">
+
+      {leaseAssessmentTarget.mineCode && (
+        <div>
+          <span>MINE CODE</span>
+          <strong>
+            {leaseAssessmentTarget.mineCode}
+          </strong>
+        </div>
+      )}
+
+      {leaseAssessmentTarget.mineral && (
+        <div>
+          <span>MINERAL</span>
+          <strong>
+            {leaseAssessmentTarget.mineral}
+          </strong>
+        </div>
+      )}
+
+      {leaseAssessmentTarget.leaseHolder && (
+        <div className="wide">
+          <span>LEASE HOLDER</span>
+          <strong>
+            {leaseAssessmentTarget.leaseHolder}
+          </strong>
+        </div>
+      )}
+
+      {leaseAssessmentTarget.leaseArea != null && (
+        <div>
+          <span>LEASE AREA</span>
+          <strong>
+            {
+              Number(
+                leaseAssessmentTarget.leaseArea
+              ).toLocaleString(
+                "en-IN",
+                {
+                  maximumFractionDigits: 2
+                }
+              )
+            }
+          </strong>
+        </div>
+      )}
+
+    </div>
+
+
+    <div className="lease-assessment-location">
+
+      Assessment point:{" "}
+
+      <strong>
+        {leaseAssessmentTarget.latitude.toFixed(5)},
+        {" "}
+        {leaseAssessmentTarget.longitude.toFixed(5)}
+      </strong>
+
+    </div>
+
+
+    <div className="lease-assessment-note">
+      Environmental assessment is currently based on
+      the selected mining lease centroid.
+    </div>
+
+  </div>
+
+)}
+
+{leaseAssessmentTarget && (
+
+  <div className="lease-assessment-summary">
+
+    <div className="lease-assessment-summary-title">
+      LEASE ASSESSMENT SUMMARY
+    </div>
+
+
+    {(
+      environmentLoading ||
+      environmentContextLoading ||
+      spatialSampleLoading
+    ) && (
+
+      <div className="lease-assessment-loading">
+        Calculating lease environmental assessment...
+      </div>
+
+    )}
+
+
+    {!environmentLoading &&
+      !environmentContextLoading &&
+      !spatialSampleLoading &&
+      situationAssessment && (
+
+      <>
+
+        <div className="lease-assessment-status-grid">
+
+          <div
+            className={
+              `lease-assessment-status-card current-situation ${
+  situationAssessment.level || "unknown"
+}`
+            }
+          >
+
+            <span>
+              CURRENT SITUATION
+            </span>
+
+            <strong
+  className={`situation-text ${
+    situationAssessment.level || "unknown"
+  }`}
+>
+  {situationAssessment.status}
+</strong>
+
+            <small>
+              Situation score{" "}
+              {situationAssessment.score}
+            </small>
+
+          </div>
+
+
+          <div
+            className={
+              `lease-assessment-status-card gis-risk ${situationAssessment.overallRisk?.level || "unknown"}`
+            }
+          >
+
+            <span>
+              GIS ENVIRONMENTAL RISK
+            </span>
+
+            <strong
+  className={`risk-text ${
+    situationAssessment.overallRisk?.level || "unknown"
+  }`}
+>
+  {situationAssessment.overallRisk?.label ||
+    "Unavailable"}
+</strong>
+
+            <small>
+              {
+                situationAssessment
+                  .overallRisk
+                  ?.percent != null
+                  ? `${situationAssessment.overallRisk.percent}% risk score`
+                  : "Risk unavailable"
+              }
+            </small>
+
+          </div>
+
+        </div>
+
+
+        {situationAssessment.keyRiskDrivers?.length > 0 && (
+
+          <div className="lease-assessment-drivers">
+
+            <div className="lease-assessment-subtitle">
+              KEY RISK DRIVERS
+            </div>
+
+            {
+              situationAssessment
+                .keyRiskDrivers
+                .map(
+                  (driver) => (
+
+                    <div
+                      className="lease-assessment-driver-row"
+                      key={driver.label}
+                    >
+
+                      <div className="lease-assessment-driver-rank">
+                        {driver.rank}
+                      </div>
+
+                      <div className="lease-assessment-driver-info">
+
+                        <strong>
+  {driver.label}
+</strong>
+
+                        <small>
+                          {driver.value}
+                        </small>
+
+                      </div>
+
+                      <span
+                        className={
+                          `risk-${driver.risk?.level || "unknown"}`
+                        }
+                      >
+                        {
+                          driver.risk?.label ||
+                          "Unavailable"
+                        }
+                      </span>
+
+                    </div>
+
+                  )
+                )
+            }
+
+          </div>
+
+        )}
+
+
+        {situationAssessment.assessmentCoverage && (
+
+          <div className="lease-assessment-coverage">
+
+            <span>
+              DATA COVERAGE
+            </span>
+
+            <strong>
+              {
+                situationAssessment
+                  .assessmentCoverage
+                  .percent
+              }%
+            </strong>
+
+            <small>
+              {
+                situationAssessment
+                  .assessmentCoverage
+                  .confidence
+              }{" "}
+              confidence
+            </small>
+
+          </div>
+
+        )}
+
+
+        <div className="lease-assessment-summary-note">
+
+          Assessment year:{" "}
+          <strong>{year}</strong>
+
+          {" · "}
+
+          Centroid-based lease assessment
+
+        </div>
+
+      </>
 
     )}
 
@@ -9121,6 +9773,189 @@ hotspotDisplayFilter={
 
     </div>
 
+  )}
+
+</Panel>
+
+<Panel title="Mining Lease Summary">
+
+  {miningLeaseSummaryLoading && (
+    <div className="lease-summary-message">
+      Loading lease statistics...
+    </div>
+  )}
+
+  {miningLeaseSummaryError && (
+    <div className="lease-summary-message error">
+      {miningLeaseSummaryError}
+    </div>
+  )}
+
+  {miningLeaseSummary?.status === "ok" && (
+    <div className="lease-summary">
+
+      <div className="lease-summary-grid">
+
+        <div className="lease-summary-card present">
+          <span>Present Leases</span>
+
+          <strong>
+            {
+              miningLeaseSummary
+                .present
+                .lease_count
+            }
+          </strong>
+
+          <small>
+            Area:{" "}
+            {
+              Number(
+                miningLeaseSummary
+                  .present
+                  .total_lease_area
+              ).toLocaleString(
+                "en-IN",
+                {
+                  maximumFractionDigits: 2
+                }
+              )
+            }
+          </small>
+        </div>
+
+        <div className="lease-summary-card expired">
+          <span>Expired Leases</span>
+
+          <strong>
+            {
+              miningLeaseSummary
+                .expired
+                .lease_count
+            }
+          </strong>
+
+          <small>
+            Area:{" "}
+            {
+              Number(
+                miningLeaseSummary
+                  .expired
+                  .total_lease_area
+              ).toLocaleString(
+                "en-IN",
+                {
+                  maximumFractionDigits: 2
+                }
+              )
+            }
+          </small>
+        </div>
+
+      </div>
+
+      <div className="lease-comparison">
+
+  <div className="lease-comparison-title">
+    Lease Comparison
+  </div>
+
+  <div className="lease-comparison-row">
+
+    <span>
+      Lease Count Difference
+    </span>
+
+    <strong>
+      {
+        miningLeaseSummary.present.lease_count -
+        miningLeaseSummary.expired.lease_count
+      }
+    </strong>
+
+  </div>
+
+  <div className="lease-comparison-row">
+
+    <span>
+      Area Difference
+    </span>
+
+    <strong>
+      {
+        (
+          miningLeaseSummary.present.total_lease_area -
+          miningLeaseSummary.expired.total_lease_area
+        ).toLocaleString(
+          "en-IN",
+          {
+            maximumFractionDigits: 2
+          }
+        )
+      }
+    </strong>
+
+  </div>
+
+  <div className="lease-comparison-status">
+
+    {
+      miningLeaseSummary.present.lease_count >
+      miningLeaseSummary.expired.lease_count
+        ? "Present leases exceed expired leases"
+        : miningLeaseSummary.present.lease_count <
+          miningLeaseSummary.expired.lease_count
+          ? "Expired leases exceed present leases"
+          : "Present and expired lease counts are equal"
+    }
+
+  </div>
+
+</div>
+
+
+      <div className="lease-summary-section-title">
+        Present Lease Minerals
+      </div>
+
+
+      <div className="lease-mineral-list">
+
+        {
+          miningLeaseSummary
+            .top_minerals
+            ?.map(
+              (item) => (
+
+                <div
+                  className="lease-mineral-row"
+                  key={item.mineral}
+                >
+
+                  <span>
+                    {item.mineral}
+                  </span>
+
+                  <strong>
+                    {item.lease_count}
+                  </strong>
+
+                </div>
+
+              )
+            )
+        }
+
+      </div>
+
+
+      <div className="lease-summary-note">
+        Area values are shown using the source
+        database field until the lease-area unit
+        is formally validated.
+      </div>
+
+    </div>
   )}
 
 </Panel>
