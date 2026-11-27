@@ -4498,6 +4498,71 @@ const selectedYearComparison = (() => {
 
 })();
 
+const managementInterpretation = (() => {
+
+  if (!situationAssessment) {
+    return null;
+  }
+
+  const riskLabel =
+    situationAssessment.overallRisk?.label ||
+    "Unavailable";
+
+  const riskPercent =
+    situationAssessment.overallRisk?.percent;
+
+  const drivers =
+    situationAssessment.keyRiskDrivers
+      ?.slice(0, 3)
+      .map((driver) => driver.label)
+      .filter(Boolean) || [];
+
+  const driverText =
+    drivers.length > 0
+      ? drivers.join(", ")
+      : "available environmental indicators";
+
+  const trendText =
+    gisTrendSummary?.direction
+      ? gisTrendSummary.direction.toLowerCase()
+      : "currently unavailable";
+
+  let priority = "Routine";
+
+  const riskLevel =
+    situationAssessment.overallRisk?.level;
+
+  if (riskLevel === "very-high") {
+    priority = "Critical";
+  } else if (riskLevel === "high") {
+    priority = "High";
+  } else if (riskLevel === "moderate") {
+    priority = "Moderate";
+  } else if (riskLevel === "low") {
+    priority = "Low";
+  }
+
+  return {
+    priority,
+
+    text:
+      `The lease currently has ${riskLabel.toLowerCase()} GIS environmental risk` +
+      `${Number.isFinite(riskPercent) ? ` (${riskPercent}%)` : ""}. ` +
+      `The main mapped risk drivers are ${driverText}. ` +
+      `Historical GIS risk is ${trendText}.`,
+
+    recommendation:
+      priority === "Critical"
+        ? "Immediate environmental review and focused monitoring are recommended."
+        : priority === "High"
+          ? "Priority monitoring should focus on the dominant environmental risk drivers."
+          : priority === "Moderate"
+            ? "Continue targeted monitoring and review any worsening indicators."
+            : "Continue routine environmental monitoring."
+  };
+
+})();
+
 // ======================================================
 // DOMAIN CHANGE DRIVERS
 // ======================================================
@@ -6685,11 +6750,12 @@ hotspotDisplayFilter={
           <div className="watchlist-action">
 
             <button
-              type="button"
-              onClick={addCurrentHotspotToWatchlist}
-            >
-              Add to Watchlist
-            </button>
+  type="button"
+  className="watchlist-add-button"
+  onClick={addCurrentHotspotToWatchlist}
+>
+  + Add to Watchlist
+</button>
 
           </div>
 
@@ -7298,6 +7364,40 @@ hotspotDisplayFilter={
 
       )
     )}
+
+  </div>
+
+)}
+
+{managementInterpretation && (
+
+  <div className="lease-management-interpretation">
+
+    <div className="lease-assessment-subtitle">
+      MANAGEMENT INTERPRETATION
+    </div>
+
+    <div className="management-interpretation-header">
+
+      <span>
+        Monitoring Priority
+      </span>
+
+      <strong
+        className={`management-priority ${managementInterpretation.priority.toLowerCase()}`}
+      >
+        {managementInterpretation.priority}
+      </strong>
+
+    </div>
+
+    <p>
+      {managementInterpretation.text}
+    </p>
+
+    <small>
+      {managementInterpretation.recommendation}
+    </small>
 
   </div>
 

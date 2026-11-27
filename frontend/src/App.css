@@ -8723,3 +8723,224 @@ input {
 .situation-text.unknown {
   color: #9aa5a0;
 }
+
+.lease-management-interpretation {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.management-interpretation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 10px 0;
+}
+
+.management-interpretation-header span {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.management-priority {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.management-priority.critical {
+  color: #ff5252;
+}
+
+.management-priority.high {
+  color: #ff9800;
+}
+
+.management-priority.moderate {
+  color: #ffc107;
+}
+
+.management-priority.low,
+.management-priority.routine {
+  color: #66bb6a;
+}
+
+.lease-management-interpretation p {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lease-management-interpretation small {
+  display: block;
+  opacity: 0.72;
+  line-height: 1.45;
+}
+
+/* ======================================================
+   RIGHT-SIDE PANEL TEXT VISIBILITY
+====================================================== */
+
+/* Main panel titles */
+.scenario-panel-kicker,
+.hotspot-panel-kicker,
+.provenance-kicker,
+.watchlist-panel-kicker {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+/* Panel subtitles */
+.scenario-panel-subtitle,
+.hotspot-panel-subtitle,
+.watchlist-panel-subtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  margin-top: 3px;
+}
+
+/* Normal text inside all four panels */
+.scenario-panel,
+.hotspot-panel,
+.provenance-panel,
+.watchlist-panel {
+  font-size: 13px;
+}
+
+/* Labels */
+.scenario-panel span,
+.hotspot-panel span,
+.provenance-panel span,
+.watchlist-panel span {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Important values */
+.scenario-panel strong,
+.hotspot-panel strong,
+.provenance-panel strong,
+.watchlist-panel strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+/* Descriptions / explanatory text */
+.scenario-panel p,
+.hotspot-panel p,
+.provenance-panel p,
+.watchlist-panel p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Small secondary information */
+.scenario-panel small,
+.hotspot-panel small,
+.provenance-panel small,
+.watchlist-panel small {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.provenance-grid > div {
+  padding: 10px 0;
+}
+
+.provenance-grid > div > span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.provenance-grid > div > strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.hotspot-panel strong {
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.hotspot-panel small {
+  font-size: 11.5px;
+}
+
+.watchlist-panel {
+  font-size: 13px;
+}
+
+.watchlist-panel-kicker {
+  font-size: 14px;
+}
+
+.watchlist-panel-subtitle {
+  font-size: 12px;
+}
+
+/* ======================================================
+   ADD TO WATCHLIST BUTTON
+====================================================== */
+
+.watchlist-add-button {
+  width: 100%;
+  margin: 10px 0 12px;
+  padding: 10px 14px;
+
+  border: 1px solid rgba(255, 178, 92, 0.7);
+  border-radius: 8px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 153, 51, 0.22),
+    rgba(255, 120, 40, 0.12)
+  );
+
+  color: #ffd19a;
+
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.watchlist-add-button:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 153, 51, 0.32),
+    rgba(255, 120, 40, 0.2)
+  );
+
+  border-color: rgba(255, 190, 110, 0.95);
+
+  box-shadow:
+    0 0 0 1px rgba(255, 153, 51, 0.15),
+    0 4px 14px rgba(255, 120, 40, 0.18);
+
+  transform: translateY(-1px);
+}
+
+.watchlist-add-button:active {
+  transform: translateY(0);
+}
