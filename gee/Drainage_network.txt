@@ -1,5 +1,5 @@
 // =====================================================
-// DRAINAGE NETWORK USING HYDRORIVERS
+// DRAINAGE NETWORK USING WWF FREE FLOWING RIVERS
 // =====================================================
 
 // AOI
@@ -9,7 +9,7 @@ var aoi = ee.FeatureCollection(
 
 Map.centerObject(aoi,9);
 
-// HydroRIVERS dataset
+// WWF Free Flowing Rivers dataset
 var rivers = ee.FeatureCollection(
 'WWF/HydroSHEDS/v1/FreeFlowingRivers'
 );
