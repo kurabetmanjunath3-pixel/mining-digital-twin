@@ -4168,7 +4168,15 @@ def search_features(
 
         relevance,
 
-        category,
+        -- Present leases take the expired leases' place in the
+        -- alphabetical order, with expired leases right after them.
+        CASE
+            WHEN category = 'present_mining_lease'
+                THEN 'expired_mining_lease'
+            ELSE category
+        END,
+
+        (category = 'expired_mining_lease'),
 
         title
 
