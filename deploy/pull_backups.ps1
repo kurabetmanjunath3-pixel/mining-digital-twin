@@ -117,6 +117,12 @@ function Invoke-SevenZip([string]$Exe, [string]$Arguments, [string]$StdinText) {
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
+    # With a UTF-8 console, .NET would send a byte-order mark ahead of the
+    # password. The archive would then not open with the password as typed.
+    [Console]::InputEncoding = [Text.Encoding]::ASCII
+    if ([Console]::InputEncoding.GetPreamble().Length -ne 0) {
+        throw 'cannot pass the password to 7-Zip safely from this console'
+    }
     $process = [Diagnostics.Process]::Start($info)
     $stdout = $process.StandardOutput.ReadToEndAsync()
     $stderr = $process.StandardError.ReadToEndAsync()
