@@ -87,8 +87,9 @@ must print 403.
 - `~/minetwin_backups/config/config-YYYY-MM-DD.tgz`: nginx site, systemd units,
   `.env` and `.env.production`. It contains the database password; keep it private.
 
-Not covered: the rasters in `Data/`, and loss of the server itself, because
-these files are on the same disk as the database. That needs an off-site copy.
+These files are on the same disk as the database, so they are also copied to the
+laptop; see "Off-site copies" below. The rasters in `Data/` are not backed up
+here: they exist on the server and on the laptop.
 
 ```bash
 journalctl -u minetwin-backup -n 20 --no-pager     # last backup log
@@ -128,3 +129,49 @@ If the `minetwin` database no longer exists, run
 
 To get a config file back, extract the archive to an empty folder and copy what
 you need: `mkdir ~/cfg && tar -xzf config-YYYY-MM-DD.tgz -C ~/cfg`.
+
+### Off-site copies
+
+The Windows scheduled task "MineTwin Offsite Backup" runs
+`deploy/pull_backups.ps1` on the laptop every day at 09:00, or as soon as
+possible afterwards. It runs only while you are logged on to Windows.
+
+| Copy | Where | What | Kept |
+| --- | --- | --- | --- |
+| Laptop | `D:\AGSRT Project\minetwin_offsite_backups` | database dump (checksum verified), config archive | 14 |
+| Google Drive | `My Drive\MineTwin_Backups` | database dump only, encrypted (7-Zip AES-256) | 4 |
+
+The result of each run is in `pull.log` in the laptop folder. The config archive
+contains the database password, so it stays on the laptop.
+
+One-time setup on a laptop, in PowerShell from the project folder:
+
+```powershell
+# SSH key: a private copy, because Windows ssh refuses a key others can read
+mkdir "$env:USERPROFILE\.minetwin" -Force
+copy mining-digital-twin-key.pem "$env:USERPROFILE\.minetwin\server-key.pem"
+
+# Google Drive copy: install 7-Zip and Google Drive for Desktop, sign in, then
+powershell -ExecutionPolicy Bypass -File deploy\pull_backups.ps1 -SetPassword
+
+# Daily schedule, then a run right now
+powershell -ExecutionPolicy Bypass -File deploy\pull_backups.ps1 -RegisterTask
+powershell -ExecutionPolicy Bypass -File deploy\pull_backups.ps1
+```
+
+**Save the backup password in a password manager as well.** The saved copy works
+only for this Windows user on this laptop. If both are lost, the Google Drive
+backups cannot be opened.
+
+If `pull.log` says it cannot reach the server, the laptop's IP address has
+probably changed. Look it up at checkip.amazonaws.com and allow it as `/32` for
+SSH (port 22) in the AWS security group.
+
+To restore from an off-site copy:
+
+1. From Google Drive, right-click the `.7z` file, choose 7-Zip > Extract Here and
+   enter the password. A laptop copy needs no password.
+2. Copy the dump to the server:
+   `scp -i "$env:USERPROFILE\.minetwin\server-key.pem" minetwin-YYYY-MM-DD.dump ubuntu@52.65.13.198:`
+3. Follow "Emergency: restore the live database" above from step 2, using the path
+   of that file as `DUMP`. On a new server, install PostgreSQL 18 with PostGIS first.
