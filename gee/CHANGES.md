@@ -2,8 +2,8 @@
 
 These are the scripts from `Data/GEE_Scripts`. The first commit in this folder
 holds them unchanged; each fix is a commit of its own. **Nothing has been run in
-Earth Engine, and no map in `Data/COG` has changed.** The fixes have only been
-checked for syntax and for the names of their exports.
+Earth Engine.** The fixes have only been checked for syntax and for the names of
+their exports.
 
 ## Read first: class limits that affect the paper
 
@@ -25,6 +25,13 @@ stored NDVI maps (`Data/Processed/NDVI/NDVI`), 2000 to 2025:
 | Same limits, class 5 from 0.5 | 202,510 ha (20.5%) | 501,682 ha (50.7%) | 285,093 ha (28.8%) | 874 ha |
 | Same limits, class 5 from 0.4 | 214,229 ha (21.7%) | 466,129 ha (47.1%) | 308,927 ha (31.2%) | 2,318 ha |
 
+**Corrected on the laptop on 14 December 2026.** In the NDVI maps of 2000, 2005 and
+2015, pixels of class 5 with NDVI below 0.5 are now class 4, so all six years use
+-0.1, 0.2, 0.3 and 0.5. The app then gives, for 2000 to 2025: hotspot 202,517 ha
+(20.5%), stable 501,617 ha (50.7%), improvement 285,164 ha (28.8%), high hotspot
+876 ha. The old maps are in `Data/COG/ndvi/_old_2026-12-14`. The live site needs
+the same three maps copied to it; its hotspot maps then rebuild by themselves.
+
 Sensors also differ between the years (Landsat to 2015, Sentinel-2 after), which
 this table does not correct.
 
@@ -37,7 +44,10 @@ Two more maps have the same kind of problem:
 - **Vegetation Loss.** Its limits are about -0.05, 0.07, 0.15 and 0.27 in EVI
   change. "Moderate Vegetation Loss" therefore includes small increases: in 79%
   of that class, EVI went up. The two loss classes cover 32% of the area, but EVI
-  fell by more than 0.1 in only 5%. This map counts in the vegetation score.
+  fell by more than 0.1 in only 5%. This map counts in the vegetation score. At
+  the Kumaraswamy lease EVI rose by 0.06, yet the app shows "Moderate Vegetation
+  Loss" as a risk driver. As "Stable" its score would be 52.5% (Moderate), not
+  57% (High).
 
 How the limits were found: the ArcGIS history in `Data/Processed/NDVI/*.tif.xml`
 for NDVI 2010 to 2025, and a pixel comparison of the class maps with the value
@@ -50,7 +60,7 @@ hotspot area to within 2 ha.
 | --- | --- | --- | --- | --- |
 | Mining_Expansion | Non-mining pixels were removed before the years were compared, so both change maps were empty (the stored files hold only 0). Used 2009, while the app shows 2010. | Non-mining is kept as 0. Pixels without a clear image stay "no data" instead of becoming 0, because filling them would turn data gaps into mining change. Year 2010. | Bare Soil Index 2010 (now made from 2009), and so the 2010 score. The mining extents in the app are separate, much smaller polygons and would not change by themselves. | No change to the 2025 or 2000-2025 figures. The 2010 point of a trend can change. |
 | NDVI | The statistics table was exported empty. The 2025 window ran to 2027. | The table holds the mean per year. Every window ends in 2025 at the latest. The class limits are written at the top. | NDVI 2025, Change Hotspot, vegetation score. | **Yes**: all hotspot figures, and possibly the risk percentages. |
-| LULC | Data for December 2020 was named 2015. The study area was not defined in the script. | One `year` setting drives the dates and the names. The study area is loaded. | None. The app's land cover has six classes including Mining, which Dynamic World does not have, so it comes from another workflow. | None known. The method text must not name this script as the source. |
+| LULC | Data for December 2020 was named 2015. The study area was not defined in the script. | One `year` setting drives the dates and the names. The study area is loaded. | None. The app's land cover has six classes including Mining, which Dynamic World does not have. The ArcGIS project `Final_lulc/lulc.aprx` clips files named `LULC_2010_SVM.tif` to `LULC_2025_SVM.tif`, so a support vector machine classification is likely; the sensor is not recorded. | None known. The method text must not name this script as the source. |
 | EVI & Vegetation Loss | MODIS (250 m) for 2000-2010 and Sentinel-2 (10 m) for 2015-2025, so the change map mixed two sensors. `S2_SR_HARMONIZED` has no images in 2015. | MODIS for every year, from 18 February (when MODIS starts in 2000), exported at 250 m. | Vegetation Loss, and so the vegetation score, for all years. | **Possibly**: the risk percentages (Donimalai 56%, Sonduru 51%, scenarios). The hotspot figures do not use it. |
 | NDWI, Waterbody_shrinkage | Water limit of -0.05, which also takes in wet soil. The class numbers in the app were not explained. | Limit of 0, set in one place. Mapping written down: -1 becomes 5 (shrinkage); 0 and +1 become 3 (no shrinkage). | Waterbody Shrinkage, very slightly: lost water goes from 12.8 to 13.0 km2 on the stored maps. Not part of any score. | No figure known. |
 | Watershed | The study area was a rectangle about 70 km north of the districts. | Uses the study area. The header now says what it does: it exports the boundary and does not calculate a watershed. | None. | None known. |
