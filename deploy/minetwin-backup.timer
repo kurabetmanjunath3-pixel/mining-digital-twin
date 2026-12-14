@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up the Mining Digital Twin database every night
+
+[Timer]
+# Server time is UTC: 02:30 UTC = 08:00 IST
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
