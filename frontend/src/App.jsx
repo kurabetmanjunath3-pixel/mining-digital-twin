@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import MapView from "./MapView";
 
@@ -392,6 +392,92 @@ function averageValidScores(values) {
       0
     ) / valid.length
   );
+}
+
+// ======================================================
+// RASTER ALIGNMENT TEXT FOR THE DATA INFO PANEL
+// check: null while loading, { error: true }, or { data }
+// ======================================================
+
+function describeAlignment(check) {
+
+  const same = (text) => ({
+    crs: text,
+    resolution: text,
+    alignment: text,
+    status: text
+  });
+
+  if (!check) {
+    return same("Checking…");
+  }
+
+  const data = check.data;
+
+  if (check.error || !data) {
+    return same("Check unavailable");
+  }
+
+  const rasters =
+    [data.baseline, data.selected];
+
+  if (
+    data.status !== "ok" ||
+    rasters.some((raster) => !raster?.available)
+  ) {
+    return {
+      ...same("Check unavailable"),
+      status: "Source raster missing"
+    };
+  }
+
+  const describeCrs = ({ crs }) =>
+    crs === "EPSG:32643"
+      ? "EPSG:32643 — WGS 84 / UTM Zone 43N"
+      : crs;
+
+  const describePixel = ({ crs, transform }) => {
+
+    const width =
+      Math.abs(transform[0]);
+
+    const height =
+      Math.abs(transform[4]);
+
+    // WGS 84 / UTM zones are in metres
+    if (!/^EPSG:32[67]\d\d$/.test(crs)) {
+      return `${width} × ${height} (CRS units)`;
+    }
+
+    return width.toFixed(2) === height.toFixed(2)
+      ? `${width.toFixed(2)} m`
+      : `${width.toFixed(2)} × ${height.toFixed(2)} m`;
+
+  };
+
+  // One value when both rasters agree, otherwise both
+  const compare = (describe) =>
+    [...new Set(rasters.map(describe))]
+      .join(" / ");
+
+  const failedChecks =
+    Object.entries(data.checks || {})
+      .filter(([, passed]) => !passed)
+      .map(([name]) => name);
+
+  return {
+    crs: compare(describeCrs),
+    resolution: compare(describePixel),
+    alignment:
+      data.aligned === true
+        ? "Validated — source grids match"
+        : `Not aligned (${failedChecks.join(", ") || "grids differ"})`,
+    status:
+      data.aligned === true
+        ? "Ready"
+        : "Not ready — alignment needed"
+  };
+
 }
 
 function calculateHistoricalGisRisk(
@@ -2326,6 +2412,10 @@ function App() {
   const [showProvenance, setShowProvenance] =
     useState(false);
 
+  // Last alignment answer: { url, data } or { url, error: true }
+  const [alignmentCheck, setAlignmentCheck] =
+    useState(null);
+
   // ======================================================
   // WATCHLIST / INSPECTION MANAGEMENT
   // ======================================================
@@ -2443,6 +2533,10 @@ function App() {
     useState(false);
   const [gisRiskTrendError, setGisRiskTrendError] =
     useState("");
+  // A failed trend is retried after the next context refresh
+  const gisRiskTrendFailed = useRef(false);
+  const [gisRiskTrendRetry, setGisRiskTrendRetry] =
+    useState(0);
 
   const [miningLeaseSummary, setMiningLeaseSummary] =
   useState(null);
@@ -2486,10 +2580,39 @@ const [miningLeaseSummaryError, setMiningLeaseSummaryError] =
   railwayNetwork: false
 });
 
+// ======================================================
+// LATEST REQUEST GUARD
+// Starting a request aborts the previous one of the same
+// kind, so a slow old answer can never replace a newer one.
+// ======================================================
+
+const requestControllers = useRef({});
+
+const cancelRequest = (name) => {
+  requestControllers.current[name]?.abort();
+};
+
+const startRequest = (name) => {
+
+  cancelRequest(name);
+
+  const controller =
+    new AbortController();
+
+  requestControllers.current[name] =
+    controller;
+
+  return controller.signal;
+
+};
+
 const loadSpatialSample = async (
   point = environmentPoint,
   selectedYear = year
 ) => {
+
+  const signal =
+    startRequest("spatialSample");
 
   try {
 
@@ -2529,7 +2652,7 @@ const loadSpatialSample = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
 
     if (!response.ok) {
@@ -2553,9 +2676,18 @@ const loadSpatialSample = async (
     const data =
   await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
 setSpatialSample(data);
 
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
   console.error(
     "Spatial sample error:",
@@ -2570,7 +2702,9 @@ setSpatialSample(data);
 
 } finally {
 
-    setSpatialSampleLoading(false);
+    if (!signal.aborted) {
+      setSpatialSampleLoading(false);
+    }
 
   }
 
@@ -2585,6 +2719,9 @@ const loadHotspotChangeSample = async (
   selectedYear = year,
   metric = hotspotMetric
 ) => {
+
+  const signal =
+    startRequest("hotspotChange");
 
   try {
 
@@ -2622,7 +2759,7 @@ const loadHotspotChangeSample = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
 
     if (!response.ok) {
@@ -2637,12 +2774,21 @@ const loadHotspotChangeSample = async (
     const data =
       await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
 
     setHotspotChangeData(
       data
     );
 
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
     console.error(
       "Hotspot change error:",
@@ -2657,7 +2803,9 @@ const loadHotspotChangeSample = async (
 
   } finally {
 
-    setHotspotChangeLoading(false);
+    if (!signal.aborted) {
+      setHotspotChangeLoading(false);
+    }
 
   }
 
@@ -2667,6 +2815,9 @@ const loadHotspotGrid = async (
   selectedYear = year,
   metric = hotspotMetric
 ) => {
+
+  const signal =
+    startRequest("hotspotGrid");
 
   try {
 
@@ -2684,7 +2835,7 @@ const loadHotspotGrid = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
 
     if (!response.ok) {
@@ -2699,12 +2850,21 @@ const loadHotspotGrid = async (
     const data =
       await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
 
     setHotspotGridData(
       data
     );
 
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
     console.error(
       "Hotspot grid error:",
@@ -2719,7 +2879,9 @@ const loadHotspotGrid = async (
 
   } finally {
 
-    setHotspotGridLoading(false);
+    if (!signal.aborted) {
+      setHotspotGridLoading(false);
+    }
 
   }
 
@@ -2733,6 +2895,9 @@ const loadHotspotRaster = async (
   selectedYear = year,
   metric = hotspotMetric
 ) => {
+
+  const signal =
+    startRequest("hotspotRaster");
 
   try {
 
@@ -2749,7 +2914,7 @@ const loadHotspotRaster = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
 
     if (!response.ok) {
@@ -2764,6 +2929,10 @@ const loadHotspotRaster = async (
     const data =
       await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
 
     setHotspotRasterData(
       data
@@ -2771,6 +2940,11 @@ const loadHotspotRaster = async (
 
 
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
     console.error(
       "Hotspot raster error:",
@@ -2790,9 +2964,11 @@ const loadHotspotRaster = async (
 
   } finally {
 
-    setHotspotRasterLoading(
-      false
-    );
+    if (!signal.aborted) {
+      setHotspotRasterLoading(
+        false
+      );
+    }
 
   }
 
@@ -2801,6 +2977,9 @@ const loadHotspotRaster = async (
   const loadEnvironmentContext = async (
   point = environmentPoint
 ) => {
+
+  const signal =
+    startRequest("environmentContext");
 
   try {
 
@@ -2829,7 +3008,7 @@ const loadHotspotRaster = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
     if (!response.ok) {
 
@@ -2850,9 +3029,23 @@ const loadHotspotRaster = async (
     const data =
       await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
     setEnvironmentContext(data);
 
+    if (gisRiskTrendFailed.current) {
+      gisRiskTrendFailed.current = false;
+      setGisRiskTrendRetry((count) => count + 1);
+    }
+
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
   console.error(
     "Environment context error:",
@@ -2867,13 +3060,18 @@ const loadHotspotRaster = async (
 
 } finally {
 
-    setEnvironmentContextLoading(false);
+    if (!signal.aborted) {
+      setEnvironmentContextLoading(false);
+    }
   }
 };
 
   const loadEnvironmentData = async (
   point = environmentPoint
 ) => {
+
+  const signal =
+    startRequest("environmentData");
 
   try {
 
@@ -2907,7 +3105,7 @@ const loadHotspotRaster = async (
 
 
     const response =
-      await fetch(url);
+      await fetch(url, { signal });
 
 
     if (!response.ok) {
@@ -2931,6 +3129,10 @@ const loadHotspotRaster = async (
     const data =
   await response.json();
 
+    if (signal.aborted) {
+      return;
+    }
+
 setEnvironmentData(data);
 
 setEnvironmentLastUpdated(
@@ -2938,6 +3140,11 @@ setEnvironmentLastUpdated(
 );
 
   } catch (error) {
+
+    // Replaced by a newer request: not an error
+    if (signal.aborted) {
+      return;
+    }
 
   console.error(
     "Environment API error:",
@@ -2954,7 +3161,9 @@ setEnvironmentLastUpdated(
 
 } finally {
 
-    setEnvironmentLoading(false);
+    if (!signal.aborted) {
+      setEnvironmentLoading(false);
+    }
 
   }
 
@@ -3187,6 +3396,8 @@ useEffect(() => {
 
   if (!hotspotMode) {
 
+    cancelRequest("hotspotChange");
+    setHotspotChangeLoading(false);
     setHotspotChangeData(null);
     setHotspotChangeError("");
 
@@ -3214,6 +3425,8 @@ useEffect(() => {
 
   if (!hotspotMode) {
 
+    cancelRequest("hotspotGrid");
+    setHotspotGridLoading(false);
     setHotspotGridData(null);
     setHotspotGridError("");
 
@@ -3242,6 +3455,8 @@ useEffect(() => {
 
   if (!hotspotMode) {
 
+    cancelRequest("hotspotRaster");
+    setHotspotRasterLoading(false);
     setHotspotRasterData(
       null
     );
@@ -3827,6 +4042,90 @@ const hotspotRasterSummary = (() => {
 })();
 
 // ======================================================
+// SOURCE RASTER ALIGNMENT CHECK
+// Compares the grids of the two source rasters on the server
+// ======================================================
+
+const alignmentUrl =
+  `${API_BASE_URL}/api/environment/change-alignment` +
+  `?year=${encodeURIComponent(year)}` +
+  `&baseline_year=${encodeURIComponent(hotspotBaselineYear)}` +
+  `&metric=${encodeURIComponent(hotspotMetric)}`;
+
+useEffect(() => {
+
+  if (!showProvenance) {
+    return;
+  }
+
+  const controller =
+    new AbortController();
+
+  const loadAlignmentCheck = async () => {
+
+    try {
+
+      const response =
+        await fetch(alignmentUrl, {
+          signal: controller.signal
+        });
+
+      if (!response.ok) {
+        throw new Error(
+          `Alignment check failed (${response.status})`
+        );
+      }
+
+      const data =
+        await response.json();
+
+      if (!controller.signal.aborted) {
+        setAlignmentCheck({
+          url: alignmentUrl,
+          data
+        });
+      }
+
+    } catch (error) {
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      console.error(
+        "Alignment check error:",
+        error
+      );
+
+      setAlignmentCheck({
+        url: alignmentUrl,
+        error: true
+      });
+
+    }
+
+  };
+
+  loadAlignmentCheck();
+
+  return () => {
+    controller.abort();
+  };
+
+}, [
+  showProvenance,
+  alignmentUrl
+]);
+
+// An answer for another metric or year counts as still loading
+const alignmentInfo =
+  describeAlignment(
+    alignmentCheck?.url === alignmentUrl
+      ? alignmentCheck
+      : null
+  );
+
+// ======================================================
 // DATA PROVENANCE INFORMATION
 // ======================================================
 
@@ -3859,10 +4158,10 @@ const provenanceInfo = {
     "7-class environmental change classification",
 
   crs:
-    "EPSG:32643 — WGS 84 / UTM Zone 43N",
+    alignmentInfo.crs,
 
   resolution:
-    "Approximately 29.57 m",
+    alignmentInfo.resolution,
 
   dataType:
     "UInt8 categorical raster",
@@ -3871,16 +4170,32 @@ const provenanceInfo = {
     "COG / TiTiler / MapLibre",
 
   alignment:
-    "Validated",
+    alignmentInfo.alignment,
 
   status:
-    "Ready"
+    alignmentInfo.status
 
 };
 
+// ======================================================
+// HISTORICAL GIS RISK TREND EFFECT
+// The key holds only the context values the trend uses, so the
+// 10-minute environment refresh does not reload the trend.
+// ======================================================
+
+const trendContextKey =
+  environmentContext
+    ? JSON.stringify([
+        environmentContext.location?.latitude ?? null,
+        environmentContext.location?.longitude ?? null,
+        environmentContext.nearest_mine?.distance_km ?? null,
+        environmentContext.nearest_drainage?.distance_km ?? null
+      ])
+    : null;
+
 useEffect(() => {
 
-  if (!environmentContext) {
+  if (!trendContextKey) {
     return;
   }
 
@@ -3896,19 +4211,21 @@ useEffect(() => {
     );
 
 
-  const contextLatitude =
-    Number(
-      environmentContext
-        ?.location
-        ?.latitude
-    );
+  const [
+    contextLatitude,
+    contextLongitude,
+    mineDistance,
+    drainageDistance
+  ] = JSON.parse(trendContextKey);
 
-  const contextLongitude =
-    Number(
-      environmentContext
-        ?.location
-        ?.longitude
-    );
+  const trendContext = {
+    nearest_mine: {
+      distance_km: mineDistance
+    },
+    nearest_drainage: {
+      distance_km: drainageDistance
+    }
+  };
 
 
   // Avoid using context belonging
@@ -3976,7 +4293,7 @@ useEffect(() => {
               return (
                 calculateHistoricalGisRisk(
                   data,
-                  environmentContext
+                  trendContext
                 )
               );
 
@@ -4008,6 +4325,8 @@ useEffect(() => {
 
         if (!cancelled) {
 
+          gisRiskTrendFailed.current = true;
+
           setGisRiskTrend([]);
 
           setGisRiskTrendError(
@@ -4038,7 +4357,8 @@ useEffect(() => {
 }, [
   environmentPoint.latitude,
   environmentPoint.longitude,
-  environmentContext
+  trendContextKey,
+  gisRiskTrendRetry
 ]);
 
 
