@@ -2,15 +2,21 @@
 // AOI
 //---------------------------------------------------------------------
 
-var aoi = ee.FeatureCollection(table);
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
 
 Map.centerObject(aoi, 9);
 //---------------------------------------------------------------------
 // DATE
 //---------------------------------------------------------------------
 
-var start = '2020-12-01';
-var end   = '2020-12-31';
+// The map and file names below follow this year.
+// Dynamic World starts on 27 June 2015: 2015 works, 2010 does not exist.
+var year = 2020;
+
+var start = year + '-12-01';
+var end   = year + '-12-31';
 //=====================================================================
 // 5. LULC - 10%
 //=====================================================================
@@ -47,7 +53,7 @@ var lulcVis = {
 Map.addLayer(
   dw,
   lulcVis,
-  'LULC 2015'
+  'LULC ' + year
 );
 
 Map.addLayer(
@@ -138,7 +144,7 @@ Map.add(legend);
 
 Export.image.toDrive({
   image: dw,
-  description: 'LULC_2015',
+  description: 'LULC_' + year,
   folder: 'lulc_ex',
   region: aoi.geometry(),
   scale: 10,
