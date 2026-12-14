@@ -40,3 +40,17 @@ tools/pg_tileserv/config/pg_tileserv.toml
 minetwin-v1.0-mvp.backup
 minetwin_backup/
 *.backup
+
+# Secrets and credentials (never commit)
+*.pem
+*.key
+*recovery-codes*
+.env.*
+!.env.example
+!.env.production.example
+
+# Large archives and local notes
+*.zip
+chat.md
+*.docx
+*Chat_Export*.md

@@ -3528,6 +3528,131 @@ def search_features(
 
 
     -- ========================================================
+    -- PRESENT MINING LEASE
+    -- ========================================================
+
+    present_lease AS (
+
+        SELECT
+
+            'present_mining_lease'
+                AS category,
+
+
+            'presentMiningLease'
+                AS layer_key,
+
+
+            COALESCE(
+
+                NULLIF(
+                    mine_name,
+                    ''
+                ),
+
+                NULLIF(
+                    mine_code,
+                    ''
+                ),
+
+                'Present Mining Lease'
+
+            ) AS title,
+
+
+            COALESCE(
+
+                NULLIF(
+                    mineral_na,
+                    ''
+                ),
+
+                'Present Mining Lease'
+
+            ) AS subtitle,
+
+
+            'mining.mining_lease'
+                AS source_table,
+
+
+            ctid::text
+                AS feature_id,
+
+
+            ST_Transform(
+                geom,
+                4326
+            ) AS geom
+
+
+        FROM
+
+            mining.mining_lease
+
+
+        WHERE
+
+            COALESCE(
+                mine_name,
+                ''
+            )
+                ILIKE %(like)s
+
+
+            OR
+
+
+            COALESCE(
+                mine_code,
+                ''
+            )
+                ILIKE %(like)s
+
+
+            OR
+
+
+            COALESCE(
+                mineral_na,
+                ''
+            )
+                ILIKE %(like)s
+
+
+            OR
+
+
+            COALESCE(
+                village_na,
+                ''
+            )
+                ILIKE %(like)s
+
+
+            OR
+
+
+            COALESCE(
+                taluka,
+                ''
+            )
+                ILIKE %(like)s
+
+
+            OR
+
+
+            COALESCE(
+                district,
+                ''
+            )
+                ILIKE %(like)s
+    ),
+
+
+
+    -- ========================================================
     -- EXPIRED MINING LEASE
     -- ========================================================
 
@@ -3845,6 +3970,13 @@ def search_features(
 
         SELECT *
         FROM railway
+
+
+        UNION ALL
+
+
+        SELECT *
+        FROM present_lease
 
 
         UNION ALL
@@ -4796,58 +4928,71 @@ def environmental_context(
 
 
     -- ========================================================
-    -- NEAREST EXPIRED MINING LEASE
+    -- NEAREST MINING LEASE (PRESENT OR EXPIRED)
+    -- Present leases were previously ignored, so a point inside
+    -- an active lease reported the distance to some expired one.
     -- ========================================================
 
     nearest_mine AS (
 
         SELECT
+            leases.mine_name,
+            leases.mine_code,
+            leases.mineral_na,
+            leases.district,
+            leases.taluka,
+            leases.lease_status,
+            leases.distance_km
+        FROM (
 
-            m.id,
+            SELECT
+                m.mine_name::text AS mine_name,
+                m.mine_code::text AS mine_code,
+                m.mineral_na::text AS mineral_na,
+                m.district::text AS district,
+                m.taluka::text AS taluka,
+                'present'::text AS lease_status,
+                ST_Distance(
+                    ST_Transform(
+                        m.geom,
+                        4326
+                    )::geography,
+                    p.geom::geography
+                ) / 1000.0
+                    AS distance_km
+            FROM
+                mining.mining_lease m,
+                input_point p
+            WHERE
+                m.geom IS NOT NULL
 
-            m.mine_name,
+            UNION ALL
 
-            m.mine_code,
+            SELECT
+                m.mine_name::text AS mine_name,
+                m.mine_code::text AS mine_code,
+                m.mineral_na::text AS mineral_na,
+                m.district::text AS district,
+                m.taluka::text AS taluka,
+                'expired'::text AS lease_status,
+                ST_Distance(
+                    ST_Transform(
+                        m.geom,
+                        4326
+                    )::geography,
+                    p.geom::geography
+                ) / 1000.0
+                    AS distance_km
+            FROM
+                mining.expired_mining_lease m,
+                input_point p
+            WHERE
+                m.geom IS NOT NULL
 
-            m.mineral_na,
-
-            m.district,
-
-            m.taluka,
-
-            ST_Distance(
-
-                ST_Transform(
-                    m.geom,
-                    4326
-                )::geography,
-
-                p.geom::geography
-
-            ) / 1000.0
-                AS distance_km
-
-        FROM
-
-            mining.expired_mining_lease m,
-
-            input_point p
-
-        WHERE
-
-            m.geom IS NOT NULL
+        ) AS leases
 
         ORDER BY
-
-            ST_Distance(
-
-                ST_Transform(
-                    m.geom,
-                    4326
-                )::geography,
-
-                p.geom::geography
-            )
+            leases.distance_km
 
         LIMIT 1
     ),
@@ -5087,6 +5232,12 @@ def environmental_context(
 
 
         (
+            SELECT lease_status
+            FROM nearest_mine
+        ) AS mine_lease_status,
+
+
+        (
             SELECT ROUND(
                 distance_km::numeric,
                 2
@@ -5271,6 +5422,9 @@ def environmental_context(
 
                 "mineral":
                     row["mine_mineral"],
+
+                "lease_status":
+                    row["mine_lease_status"],
 
                 "distance_km":
                     (

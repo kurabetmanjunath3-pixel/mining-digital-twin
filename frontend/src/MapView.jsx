@@ -8,6 +8,14 @@ const TITILER_BASE_URL =
 const PG_TILESERV_BASE_URL =
   import.meta.env.VITE_PG_TILESERV_BASE_URL || "http://127.0.0.1:7800";
 
+// Folder that holds the COG rasters, as TiTiler sees it on disk.
+// Windows dev: D:/AGSRT Project/mining-digital-twin/Data/COG
+// AWS:         /home/ubuntu/mining-digital-twin/Data/COG
+const RASTER_ROOT = (
+  import.meta.env.VITE_RASTER_ROOT ||
+  "D:/AGSRT Project/mining-digital-twin/Data/COG"
+).replace(/[\\/]+$/, "");
+
 // ======================================================
 // LULC CONFIGURATION
 // Exact class values from the VAT tables
@@ -20,7 +28,7 @@ const LULC_CONFIG = {
 
   2010: {
     file:
-      "D:/AGSRT Project/mining-digital-twin/Data/COG/lulc/Land_Use_Land_Cover_2010.tif",
+      `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2010.tif`,
 
     bounds: [
       75.66272225768908,
@@ -68,7 +76,7 @@ const LULC_CONFIG = {
 
   2015: {
     file:
-      "D:/AGSRT Project/mining-digital-twin/Data/COG/lulc/Land_Use_Land_Cover_2015.tif",
+      `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2015.tif`,
 
     bounds: [
       75.66258595996817,
@@ -117,7 +125,7 @@ const LULC_CONFIG = {
 
   2020: {
     file:
-      "D:/AGSRT Project/mining-digital-twin/Data/COG/lulc/Land_Use_Land_Cover_2020.tif",
+      `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2020.tif`,
 
     bounds: [
       75.66258595996817,
@@ -167,7 +175,7 @@ const LULC_CONFIG = {
 
   2025: {
     file:
-      "D:/AGSRT Project/mining-digital-twin/Data/COG/lulc/Land_Use_Land_Cover_2025.tif",
+      `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2025.tif`,
 
     bounds: [
       75.66258595996817,
@@ -217,22 +225,22 @@ const LULC_CONFIG = {
 
 const NDVI_FILES = {
   2000:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2000",
+    `${RASTER_ROOT}/ndvi/NDVI_2000`,
 
   2005:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2005",
+    `${RASTER_ROOT}/ndvi/NDVI_2005`,
 
   2010:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2010",
+    `${RASTER_ROOT}/ndvi/NDVI_2010`,
 
   2015:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2015",
+    `${RASTER_ROOT}/ndvi/NDVI_2015`,
 
   2020:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2020",
+    `${RASTER_ROOT}/ndvi/NDVI_2020`,
 
   2025:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/ndvi/NDVI_2025"
+    `${RASTER_ROOT}/ndvi/NDVI_2025`
 };
 
 const NDVI_BOUNDS = [
@@ -275,22 +283,22 @@ const NDVI_CLASSES = {
 
 const LST_FILES = {
   2000:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2000",
+    `${RASTER_ROOT}/lst/LST_2000`,
 
   2005:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2005",
+    `${RASTER_ROOT}/lst/LST_2005`,
 
   2010:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2010",
+    `${RASTER_ROOT}/lst/LST_2010`,
 
   2015:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2015",
+    `${RASTER_ROOT}/lst/LST_2015`,
 
   2020:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2020",
+    `${RASTER_ROOT}/lst/LST_2020`,
 
   2025:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/lst/LST_2025"
+    `${RASTER_ROOT}/lst/LST_2025`
 };
 
 const LST_BOUNDS = [
@@ -306,11 +314,11 @@ const LST_MAX = 85;
 
 const WATER_ENV_RASTERS = {
   drainageDensity:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/water_env/Drainage_Density",
+    `${RASTER_ROOT}/water_env/Drainage_Density`,
   turbidity:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/water_env/Turbidity_Index_2025",
+    `${RASTER_ROOT}/water_env/Turbidity_Index_2025`,
   waterShrinkage:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/water_env/Wateebody_Shrinkage_2025",
+    `${RASTER_ROOT}/water_env/Wateebody_Shrinkage_2025`,
 };
 
 const DRAINAGE_DENSITY_COLORMAP = {
@@ -357,10 +365,10 @@ const WATER_ENV_BOUNDS = [
 // ======================================================
 
 const AIR_POLLUTION_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/air_pollution/Air_pollution.tif";
+  `${RASTER_ROOT}/air_pollution/Air_pollution.tif`;
 
 const APSI_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/air_pollution/APSI.tif";
+  `${RASTER_ROOT}/air_pollution/APSI.tif`;
 
 const AIR_POLLUTION_BOUNDS = [
   75.65853286659033,
@@ -398,7 +406,7 @@ const APSI_COLORMAP = {
 // ======================================================
 
 const ELEVATION_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/elevation/Elevation_Web.tif";
+  `${RASTER_ROOT}/elevation/Elevation_Web.tif`;
 
 const ELEVATION_BOUNDS = [
   75.65930048920562,
@@ -415,10 +423,10 @@ const ELEVATION_MAX = 1109;
 // ======================================================
 
 const SOIL_TYPE_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/soil erosion/Vijayanagara_Ballari_Soil";
+  `${RASTER_ROOT}/soil erosion/Vijayanagara_Ballari_Soil`;
 
 const SOIL_EROSION_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/soil erosion/Vijayanagara_Ballari_Soil_Erosion";
+  `${RASTER_ROOT}/soil erosion/Vijayanagara_Ballari_Soil_Erosion`;
 
 
 const SOIL_TYPE_COLORMAP = {
@@ -464,22 +472,22 @@ const SOIL_EROSION_BOUNDS = [
 
 const BSI_FILES = {
   2000:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2000",
+    `${RASTER_ROOT}/bare_soil_index/BSI_2000`,
 
   2005:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2005",
+    `${RASTER_ROOT}/bare_soil_index/BSI_2005`,
 
   2010:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2010",
+    `${RASTER_ROOT}/bare_soil_index/BSI_2010`,
 
   2015:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2015",
+    `${RASTER_ROOT}/bare_soil_index/BSI_2015`,
 
   2020:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2020",
+    `${RASTER_ROOT}/bare_soil_index/BSI_2020`,
 
   2025:
-    "D:/AGSRT Project/mining-digital-twin/Data/COG/bare_soil_index/BSI_2025"
+    `${RASTER_ROOT}/bare_soil_index/BSI_2025`
 };
 
 // Same footprint as your NDVI rasters
@@ -532,7 +540,7 @@ const BSI_CLASSES = {
 // ======================================================
 
 const VEGETATION_PATH =
-  "D:/AGSRT Project/mining-digital-twin/Data/COG/vegetation_loss/Vegetation_loss_2000_2025.tif";
+  `${RASTER_ROOT}/vegetation_loss/Vegetation_loss_2000_2025.tif`;
 
 const VEGETATION_COLORS = {
   1: "#d73027",
@@ -3951,7 +3959,7 @@ useEffect(() => {
   )
 ) {
 
-  map.current?.flyTo({
+  map.flyTo({
     center:
       selectedSearchResult.center,
 

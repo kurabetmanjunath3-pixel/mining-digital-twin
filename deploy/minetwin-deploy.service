@@ -1,0 +1,11 @@
+[Unit]
+Description=Mining Digital Twin auto-deploy from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/mining-digital-twin
+Environment=HOME=/home/ubuntu
+ExecStart=/bin/bash /home/ubuntu/mining-digital-twin/deploy/deploy.sh

@@ -304,8 +304,11 @@ function getSearchCategoryLabel(
     railway:
       "Railway",
 
+    present_mining_lease:
+      "Present Mining Lease",
+
     expired_mining_lease:
-      "Mining Lease",
+      "Expired Mining Lease",
 
     taluk:
       "Taluk",
@@ -2972,6 +2975,9 @@ setEnvironmentLastUpdated(
 
     expiredMiningLease:
       "expiredMiningLease",
+
+    presentMiningLease:
+      "presentMiningLease",
 
     talukBoundary:
       "talukBoundary",
@@ -7974,7 +7980,14 @@ hotspotDisplayFilter={
                   "No mine found"}
               </strong>
               <small>
-                {environmentContext.nearest_mine?.mineral || ""}
+                {[
+                  environmentContext.nearest_mine?.mineral,
+                  environmentContext.nearest_mine?.lease_status
+                    ? `${environmentContext.nearest_mine.lease_status} lease`
+                    : null
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
               {environmentContext.nearest_mine?.distance_km != null && (
                 <b>
@@ -9447,21 +9460,22 @@ hotspotDisplayFilter={
     <div className="legend-group">
 
       <div className="legend-title">
-        LST — {year}
+        LST — {year} (°C)
       </div>
 
       <div className="lst-gradient"></div>
 
+      {/* Evenly spaced ticks across the 14–85 °C stretch used by the tiles */}
       <div className="lst-scale">
         <span>14</span>
-        <span>30</span>
-        <span>45</span>
-        <span>60</span>
+        <span>32</span>
+        <span>50</span>
+        <span>67</span>
         <span>85</span>
       </div>
 
       <div className="legend-unavailable">
-        LST Value
+        Land surface temperature, °C
       </div>
 
     </div>
@@ -9843,7 +9857,12 @@ hotspotDisplayFilter={
 
       <Legend
         color="#91cf60"
-        label="Vegetation gain"
+        label="Moderate vegetation gain"
+      />
+
+      <Legend
+        color="#1a9850"
+        label="High vegetation gain"
       />
 
     </div>
