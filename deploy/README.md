@@ -91,6 +91,21 @@ sudo systemctl daemon-reload && sudo systemctl restart minetwin-titiler
 Check: `curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8000/cog/info?url=/etc/passwd'`
 must print 403.
 
+## Shared watchlist password
+
+Anyone can read the shared watchlist; changing it needs a password. Until one
+is set, each visitor's watchlist stays in their own browser. To set it, or to
+change it later, run this on the laptop and type the password when asked:
+
+```powershell
+ssh -t -i "D:\AGSRT Project\mining-digital-twin\mining-digital-twin-key.pem" ubuntu@52.65.13.198 "cd mining-digital-twin/backend && .venv/bin/python set_admin_password.py"
+```
+
+It creates the table `analytics.watchlist` if it is missing and writes the
+password's hash, never the password, to the server's `.env`. No restart is
+needed. Changing the password signs everyone out. To turn the shared list off
+again, remove the `WATCHLIST_ADMIN_PASSWORD_HASH` line from `.env`.
+
 ## Backups and restore
 
 `minetwin-backup.timer` runs `deploy/backup_db.sh` every night at 02:30 UTC

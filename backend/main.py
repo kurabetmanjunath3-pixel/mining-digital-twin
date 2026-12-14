@@ -17,6 +17,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from watchlist import create_router as create_watchlist_router
+
 
 # ============================================================
 # ENVIRONMENT
@@ -167,6 +169,12 @@ def get_db_connection():
             "DB_PASSWORD"
         )
     )
+
+
+# Shared watchlist and its sign-in
+app.include_router(
+    create_watchlist_router(get_db_connection)
+)
 
 
 # ============================================================

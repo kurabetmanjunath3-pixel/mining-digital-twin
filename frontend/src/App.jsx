@@ -8,6 +8,9 @@ import {
   calculateRiskScores,
   riskLevelFromScore
 } from "./risk";
+import { useWatchlist } from "./useWatchlist";
+import { toCsvCell } from "./watchlist";
+import WatchlistAccess from "./WatchlistAccess";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
@@ -1545,32 +1548,9 @@ function App() {
   // WATCHLIST / INSPECTION MANAGEMENT
   // ======================================================
 
-  const [watchlistItems, setWatchlistItems] =
-  useState(() => {
+  const watchlist = useWatchlist(API_BASE_URL);
+  const watchlistItems = watchlist.items;
 
-    try {
-
-      const saved =
-        localStorage.getItem(
-          "minetwin-watchlist"
-        );
-
-      return saved
-        ? JSON.parse(saved)
-        : [];
-
-    } catch (error) {
-
-      console.error(
-        "Unable to load saved watchlist:",
-        error
-      );
-
-      return [];
-
-    }
-
-  });
   // On small screens the side panels lie over the map, one at a time:
   // null, "layers" or "details". On wide screens both are always visible.
   const [openPanel, setOpenPanel] = useState(null);
@@ -1589,26 +1569,6 @@ function App() {
 
   const [watchlistOpen, setWatchlistOpen] =
     useState(false);
-
-  useEffect(() => {
-
-  try {
-
-    localStorage.setItem(
-      "minetwin-watchlist",
-      JSON.stringify(watchlistItems)
-    );
-
-  } catch (error) {
-
-    console.error(
-      "Unable to save watchlist:",
-      error
-    );
-
-  }
-
-}, [watchlistItems]);
 
   const [baseMapType, setBaseMapType] =
   useState("satellite");
@@ -2822,62 +2782,39 @@ const hotspotSeverity = (() => {
     `${hotspotMetric}-${year}-${latitude.toFixed(5)}-${longitude.toFixed(5)}`;
 
 
-  setWatchlistItems(
-    (current) => {
+  watchlist.add({
+      id,
 
-      const alreadyExists =
-        current.some(
-          (item) =>
-            item.id === id
-        );
+      metric:
+        hotspotMetric.toUpperCase(),
 
+      baselineYear:
+        hotspotBaselineYear,
 
-      if (alreadyExists) {
-        return current;
-      }
+      year,
 
+      latitude,
 
-      return [
-        ...current,
-        {
+      longitude,
 
-          id,
+      change:
+        hotspotChangeData.change,
 
-          metric:
-            hotspotMetric.toUpperCase(),
+      status:
+        hotspotClassification?.label ??
+        "Unknown",
 
-          baselineYear:
-            hotspotBaselineYear,
+      severity:
+        hotspotSeverity?.label ??
+        "Unknown",
 
-          year,
+      inspectionStatus: "Open",
 
-          latitude,
+      note: "",
 
-          longitude,
-
-          change:
-            hotspotChangeData.change,
-
-          status:
-            hotspotClassification?.label ??
-            "Unknown",
-
-          severity:
-            hotspotSeverity?.label ??
-            "Unknown",
-
-          inspectionStatus: "Open",
-
-note: "",
-
-createdAt:
-  new Date().toISOString()
-
-        }
-      ];
-
-    }
-  );
+      createdAt:
+        new Date().toISOString()
+  });
 
 
   setWatchlistOpen(true);
@@ -2890,62 +2827,6 @@ createdAt:
 // ======================================================
 // WATCHLIST ITEM MANAGEMENT
 // ======================================================
-
-const updateWatchlistStatus = (
-  id,
-  inspectionStatus
-) => {
-
-  setWatchlistItems(
-    (current) =>
-      current.map(
-        (item) =>
-          item.id === id
-            ? {
-                ...item,
-                inspectionStatus
-              }
-            : item
-      )
-  );
-
-};
-
-
-const updateWatchlistNote = (
-  id,
-  note
-) => {
-
-  setWatchlistItems(
-    (current) =>
-      current.map(
-        (item) =>
-          item.id === id
-            ? {
-                ...item,
-                note
-              }
-            : item
-      )
-  );
-
-};
-
-
-const removeWatchlistItem = (
-  id
-) => {
-
-  setWatchlistItems(
-    (current) =>
-      current.filter(
-        (item) =>
-          item.id !== id
-      )
-  );
-
-};
 
 const focusWatchlistItem = (item) => {
 
@@ -2994,18 +2875,6 @@ const exportWatchlistToCsv = () => {
   if (watchlistItems.length === 0) {
     return;
   }
-
-  const escapeCsv = (value) => {
-
-    const text =
-      value == null
-        ? ""
-        : String(value);
-
-    return `"${text.replaceAll('"', '""')}"`;
-
-  };
-
 
   const headers = [
     "Metric",
@@ -3058,7 +2927,7 @@ const exportWatchlistToCsv = () => {
       .map(
         (row) =>
           row.map(
-            escapeCsv
+            toCsvCell
           ).join(",")
       )
       .join("\n");
@@ -4683,6 +4552,8 @@ const toggleLayer = (key, visible) => {
     setWatchlistOpen(!watchlistOpen);
 
     if (!watchlistOpen) {
+      // Other people may have changed the shared list
+      watchlist.refresh();
       showDetails();
     }
   }}
@@ -6507,9 +6378,17 @@ hotspotDisplayFilter={
             <button
   type="button"
   className="watchlist-add-button"
-  onClick={addCurrentHotspotToWatchlist}
+  onClick={() => {
+    if (watchlist.canEdit) {
+      addCurrentHotspotToWatchlist();
+    } else {
+      setWatchlistOpen(true);
+    }
+  }}
 >
-  + Add to Watchlist
+  {watchlist.canEdit
+    ? "+ Add to Watchlist"
+    : "Sign in to add to Watchlist"}
 </button>
 
           </div>
@@ -6666,6 +6545,9 @@ hotspotDisplayFilter={
     </div>
 
 
+    <WatchlistAccess watchlist={watchlist} />
+
+
     {watchlistItems.length === 0 && (
 
       <div className="watchlist-empty">
@@ -6799,11 +6681,11 @@ hotspotDisplayFilter={
                   value={
                     item.inspectionStatus
                   }
+                  disabled={!watchlist.canEdit}
                   onChange={(event) =>
-                    updateWatchlistStatus(
-                      item.id,
-                      event.target.value
-                    )
+                    watchlist.change(item.id, {
+                      inspectionStatus: event.target.value
+                    })
                   }
                 >
 
@@ -6832,29 +6714,34 @@ hotspotDisplayFilter={
 
                 <textarea
                   value={item.note}
-                  placeholder="Add short inspection note..."
+                  placeholder={
+                    watchlist.canEdit
+                      ? "Add short inspection note..."
+                      : "No note"
+                  }
+                  readOnly={!watchlist.canEdit}
+                  maxLength={2000}
                   onChange={(event) =>
-                    updateWatchlistNote(
-                      item.id,
-                      event.target.value
-                    )
+                    watchlist.change(item.id, {
+                      note: event.target.value
+                    })
                   }
                 />
 
               </label>
 
 
+              {watchlist.canEdit && (
               <button
                 type="button"
                 className="watchlist-remove-button"
                 onClick={() =>
-                  removeWatchlistItem(
-                    item.id
-                  )
+                  watchlist.remove(item.id)
                 }
               >
                 Remove
               </button>
+              )}
 
             </div>
 

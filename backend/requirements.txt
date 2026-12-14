@@ -2,7 +2,8 @@
 # this file whenever it changes. To upgrade a package, change it here, run the
 # tests, then push.
 
-# Imported by main.py, or used to run it
+# Imported by the backend, or used to run it
+argon2-cffi==25.1.0
 fastapi==0.165.0
 httpx==0.29.0
 numpy==2.5.5
@@ -17,13 +18,16 @@ affine==3.0.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
+argon2-cffi-bindings==26.2.0
 attrs==26.1.0
 certifi==2026.11.20
+cffi==2.1.1
 click==8.5.1
 h11==0.16.0
 httpcore==1.0.9
 idna==3.20
 opentelemetry-api==1.45.2
+pycparser==3.12
 pydantic==2.14.4
 pydantic_core==2.50.5
 pyparsing==3.3.3

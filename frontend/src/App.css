@@ -6777,6 +6777,72 @@ input {
 
 
 /* =====================================================
+   SHARED WATCHLIST: SIGN-IN
+===================================================== */
+
+.watchlist-access {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.watchlist-access-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.watchlist-access-row > span {
+  flex: 1;
+}
+
+.watchlist-access button {
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9e7dc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.watchlist-access button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.watchlist-access label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.watchlist-access input {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: #14181f;
+  color: #e7ece8;
+}
+
+.watchlist-import {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(64, 196, 255, 0.35);
+  border-radius: 7px;
+}
+
+.watchlist-access-error {
+  color: #ff9b84;
+  font-size: 12px;
+}
+
+
+/* =====================================================
    EMPTY WATCHLIST
 ===================================================== */
 
