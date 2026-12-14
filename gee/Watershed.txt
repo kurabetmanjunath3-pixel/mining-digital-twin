@@ -1,19 +1,19 @@
 // =====================================================
-// DRAINAGE NETWORK USING HYDRORIVERS
+// STUDY AREA BOUNDARY, SHOWN WITH THE RIVERS
+// This does not calculate a watershed: it exports the AOI.
 // =====================================================
 
 // AOI
-//var aoi = ee.FeatureCollection(
-//'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
-//);
-var aoi = ee.Geometry.Rectangle([76.2, 16.5, 77.4, 17.4]);
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
 
 Map.centerObject(aoi,9);
 
-var RoI = ee.FeatureCollection(aoi)
+var RoI = ee.FeatureCollection(aoi);
 
 
-// HydroRIVERS dataset
+// WWF Free Flowing Rivers dataset
 var rivers = ee.FeatureCollection(
 'WWF/HydroSHEDS/v1/FreeFlowingRivers'
 );
