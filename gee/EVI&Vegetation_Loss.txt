@@ -65,46 +65,23 @@ var eviVis = {
 
 
 // ============================================================================
-// 4. SENTINEL-2 CLOUD MASK
+// 4-5. GET EVI IMAGE
 // ============================================================================
 
-function maskS2(image) {
-
-    var scl = image.select('SCL');
-
-    var mask = scl.neq(3)
-        .and(scl.neq(8))
-        .and(scl.neq(9))
-        .and(scl.neq(10))
-        .and(scl.neq(11));
-
-    return image
-        .updateMask(mask)
-        .divide(10000)
-        .copyProperties(image, ['system:time_start']);
-}
-
-
-// ============================================================================
-// 5. GET EVI IMAGE
-// ============================================================================
+// One sensor for every year: MODIS MOD13Q1, 250 m. The earlier version took
+// MODIS for 2000-2010 and Sentinel-2 for 2015-2025, so the 2000-2025 change
+// also held the difference between the two sensors. Sentinel-2 cannot cover
+// 2015 anyway: COPERNICUS/S2_SR_HARMONIZED has no images before 2017.
 
 function getEVI(year) {
 
-    var start = ee.Date.fromYMD(year, 1, 1);
+    // MOD13Q1 starts on 18 February 2000. Every year starts on that day, so
+    // all years cover the same season.
+    var start = ee.Date.fromYMD(year, 2, 18);
 
     var end = ee.Date.fromYMD(year, 12, 31);
 
-
-    // =====================================================================
-    // MODIS EVI (2000–2014)
-    // =====================================================================
-
-    if (year < 2015) {
-
-        var modis = ee.ImageCollection(
-            'MODIS/061/MOD13Q1'
-        )
+    return ee.ImageCollection('MODIS/061/MOD13Q1')
         .filterBounds(aoi)
         .filterDate(start, end)
         .select('EVI')
@@ -112,51 +89,6 @@ function getEVI(year) {
         .multiply(0.0001)
         .rename('EVI')
         .clip(aoi);
-
-        return modis;
-    }
-
-
-    // =====================================================================
-    // SENTINEL-2 EVI (2015–2025)
-    // =====================================================================
-
-    else {
-
-        var s2 = ee.ImageCollection(
-            'COPERNICUS/S2_SR_HARMONIZED'
-        )
-        .filterBounds(aoi)
-        .filterDate(start, end)
-        .filter(
-            ee.Filter.lt(
-                'CLOUDY_PIXEL_PERCENTAGE',
-                20
-            )
-        )
-        .map(maskS2)
-        .median()
-        .clip(aoi);
-
-
-        // ---------------------------------------------------------------
-        // MANUAL EVI CALCULATION
-        // ---------------------------------------------------------------
-
-        var evi = s2.expression(
-
-            '2.5 * ((NIR - RED) / (NIR + 6 * RED - 7.5 * BLUE + 1))',
-
-            {
-                'NIR': s2.select('B8'),
-                'RED': s2.select('B4'),
-                'BLUE': s2.select('B2')
-            }
-
-        ).rename('EVI');
-
-        return evi;
-    }
 }
 
 
@@ -268,7 +200,7 @@ years.forEach(function(year) {
 
         region: aoi.geometry(),
 
-        scale: year < 2015 ? 250 : 10,
+        scale: 250,
 
         maxPixels: 1e13
     });
@@ -381,7 +313,7 @@ Export.image.toDrive({
 
     region: aoi.geometry(),
 
-    scale: 30,
+    scale: 250,
 
     maxPixels: 1e13
 });
@@ -605,7 +537,7 @@ Export.image.toDrive({
 
     region: aoi.geometry(),
 
-    scale: 30,
+    scale: 250,
 
     maxPixels: 1e13
 });
@@ -645,7 +577,7 @@ Export.image.toDrive({
 
     region: aoi.geometry(),
 
-    scale: 30,
+    scale: 250,
 
     maxPixels: 1e13
 });
@@ -665,7 +597,7 @@ var lossStats = lossArea.reduceRegion({
 
     geometry: aoi.geometry(),
 
-    scale: 30,
+    scale: 250,
 
     maxPixels: 1e13,
 
