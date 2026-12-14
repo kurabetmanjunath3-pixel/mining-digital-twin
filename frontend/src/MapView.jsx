@@ -2,6 +2,14 @@ import { useEffect, useRef } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
+import { measureMapPadding } from "./mapPadding";
+
+// Ballari and Vijayanagara districts: [west, south], [east, north]
+const STUDY_AREA_BOUNDS = [
+  [75.66, 14.5],
+  [77.18, 15.85]
+];
+
 const TITILER_BASE_URL =
   import.meta.env.VITE_TITILER_BASE_URL || "http://127.0.0.1:8000";
 
@@ -3540,6 +3548,14 @@ presentMiningLease: {
           0
       });
 
+    // On small screens show both districts in full
+    if (window.innerWidth < 1100) {
+      map.fitBounds(STUDY_AREA_BOUNDS, {
+        padding: 16,
+        duration: 0
+      });
+    }
+
     // ====================================================
     // CONTROLS
     // ====================================================
@@ -3580,6 +3596,17 @@ presentMiningLease: {
           true;
 
         map.resize();
+
+        // On phones the map credits start folded behind their "i" button
+        if (
+          window.innerWidth < 600 ||
+          window.innerHeight <= 500
+        ) {
+          map
+            .getContainer()
+            .querySelector(".maplibregl-ctrl-attrib")
+            ?.classList.remove("maplibregl-compact-show");
+        }
 
         // ====================================================
         // FORCE GEOLOGY LAYERS ABOVE BASEMAP
@@ -4125,12 +4152,9 @@ useEffect(() => {
         ]
       ],
       {
-        padding: {
-          top: 80,
-          right: 350,
-          bottom: 80,
-          left: 260
-        },
+        padding: measureMapPadding(
+          map.getContainer()
+        ),
 
         maxZoom: 15,
 

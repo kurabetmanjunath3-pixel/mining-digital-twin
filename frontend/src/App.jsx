@@ -1571,6 +1571,22 @@ function App() {
     }
 
   });
+  // On small screens the side panels lie over the map, one at a time:
+  // null, "layers" or "details". On wide screens both are always visible.
+  const [openPanel, setOpenPanel] = useState(null);
+
+  const rightPanelRef = useRef(null);
+
+  const showDetails = () => {
+    setOpenPanel("details");
+    rightPanelRef.current?.scrollTo({ top: 0 });
+  };
+
+  const togglePanel = (name) =>
+    setOpenPanel(
+      (current) => (current === name ? null : name)
+    );
+
   const [watchlistOpen, setWatchlistOpen] =
     useState(false);
 
@@ -2336,6 +2352,7 @@ setEnvironmentLastUpdated(
 setSelectedFeature(null);
 
   // Send result to MapView
+  setOpenPanel(null);
   setSelectedSearchResult(result);
 
   // Close result dropdown
@@ -2864,6 +2881,7 @@ createdAt:
 
 
   setWatchlistOpen(true);
+  showDetails();
 
 };
 
@@ -2967,6 +2985,7 @@ const focusWatchlistItem = (item) => {
   });
 
   setWatchlistOpen(false);
+  setOpenPanel(null);
 
 };
 
@@ -3540,6 +3559,18 @@ const handleEnvironmentPointSelect = (
 
 };
 
+// Choices made on the map itself. On small screens these also open or
+// close the panel that lies over the map.
+const handleMapPointSelect = (point) => {
+  handleEnvironmentPointSelect(point);
+  showDetails();
+};
+
+const handleFeatureSelect = (feature) => {
+  setSelectedFeature(feature);
+  setOpenPanel(null);
+};
+
 // ======================================================
 // PRESENT MINING LEASE ASSESSMENT
 // Uses lease centroid as assessment location
@@ -3619,7 +3650,19 @@ const handleAssessSelectedLease = () => {
     "assessment"
   );
 
+  showDetails();
+
 };
+
+// Bring a new lease assessment into view: the watchlist or another panel
+// may be open above it
+useEffect(() => {
+  if (leaseAssessmentTarget) {
+    rightPanelRef.current
+      ?.querySelector(".lease-assessment-header")
+      ?.scrollIntoView({ block: "start" });
+  }
+}, [leaseAssessmentTarget]);
 
 
   // =============================================
@@ -4527,11 +4570,14 @@ const toggleLayer = (key, visible) => {
       ? "scenario-mode-button active"
       : "scenario-mode-button"
   }
-  onClick={() =>
-    setScenarioMode(
-      (current) => !current
-    )
-  }
+  aria-pressed={scenarioMode}
+  onClick={() => {
+    setScenarioMode(!scenarioMode);
+
+    if (!scenarioMode) {
+      showDetails();
+    }
+  }}
 >
   Scenario Mode
   <span>
@@ -4550,11 +4596,14 @@ const toggleLayer = (key, visible) => {
         ? "hotspot-mode-button active"
         : "hotspot-mode-button"
     }
-    onClick={() =>
-      setHotspotMode(
-        (current) => !current
-      )
+    aria-pressed={hotspotMode}
+  onClick={() => {
+    setHotspotMode(!hotspotMode);
+
+    if (!hotspotMode) {
+      showDetails();
     }
+  }}
   >
     Change Hotspot
 
@@ -4610,11 +4659,14 @@ const toggleLayer = (key, visible) => {
       ? "provenance-button active"
       : "provenance-button"
   }
-  onClick={() =>
-    setShowProvenance(
-      (current) => !current
-    )
-  }
+  aria-pressed={showProvenance}
+  onClick={() => {
+    setShowProvenance(!showProvenance);
+
+    if (!showProvenance) {
+      showDetails();
+    }
+  }}
 >
   Data Info
 </button>
@@ -4626,11 +4678,14 @@ const toggleLayer = (key, visible) => {
       ? "watchlist-topbar-button active"
       : "watchlist-topbar-button"
   }
-  onClick={() =>
-    setWatchlistOpen(
-      (current) => !current
-    )
-  }
+  aria-pressed={watchlistOpen}
+  onClick={() => {
+    setWatchlistOpen(!watchlistOpen);
+
+    if (!watchlistOpen) {
+      showDetails();
+    }
+  }}
 >
   Watchlist
 
@@ -4654,7 +4709,19 @@ const toggleLayer = (key, visible) => {
 
       <main className="main-layout">
 
-        <aside className="left-panel">
+        <aside
+          className={
+            openPanel === "layers"
+              ? "left-panel open"
+              : "left-panel"
+          }
+        >
+
+          <PanelCloseButton
+            title="Map layers"
+            label="Close layers"
+            onClick={() => setOpenPanel(null)}
+          />
 
           <Panel title="Terrain">
 
@@ -4949,7 +5016,7 @@ const toggleLayer = (key, visible) => {
   }
 
   onFeatureSelect={
-    setSelectedFeature
+    handleFeatureSelect
   }
 
   selectedFeature={
@@ -4965,7 +5032,7 @@ const toggleLayer = (key, visible) => {
 environmentPickMode={environmentPickMode}
 
 onEnvironmentPointSelect={
-  handleEnvironmentPointSelect
+  handleMapPointSelect
 }
 
 hotspotMode={hotspotMode}
@@ -5212,7 +5279,20 @@ hotspotDisplayFilter={
 
         </section>
 
-        <aside className="right-panel">
+        <aside
+          ref={rightPanelRef}
+          className={
+            openPanel === "details"
+              ? "right-panel open"
+              : "right-panel"
+          }
+        >
+
+          <PanelCloseButton
+            title="Details"
+            label="Close details"
+            onClick={() => setOpenPanel(null)}
+          />
 
           <div className="map-search">
 
@@ -5878,6 +5958,7 @@ hotspotDisplayFilter={
 
       <button
         type="button"
+        aria-label="Close data info"
         onClick={() =>
           setShowProvenance(false)
         }
@@ -7278,11 +7359,14 @@ hotspotDisplayFilter={
       : "environment-location-button"
   }
 
-  onClick={() =>
-    setEnvironmentPickMode(
-      (previous) => !previous
-    )
-  }
+  onClick={() => {
+    setEnvironmentPickMode(!environmentPickMode);
+
+    // Show the map, so that a place can be chosen
+    if (!environmentPickMode) {
+      setOpenPanel(null);
+    }
+  }}
 >
 
   {environmentPickMode
@@ -9732,6 +9816,29 @@ hotspotDisplayFilter={
 
       </main>
 
+      {/* Small screens only: opens the side panels */}
+      <nav className="panel-switch" aria-label="Panels">
+
+        <button
+          type="button"
+          className={openPanel === "layers" ? "active" : ""}
+          aria-pressed={openPanel === "layers"}
+          onClick={() => togglePanel("layers")}
+        >
+          Layers
+        </button>
+
+        <button
+          type="button"
+          className={openPanel === "details" ? "active" : ""}
+          aria-pressed={openPanel === "details"}
+          onClick={() => togglePanel("details")}
+        >
+          Details
+        </button>
+
+      </nav>
+
       <footer className="timeline">
 
         <div className="timeline-title">
@@ -9740,6 +9847,7 @@ hotspotDisplayFilter={
 
         <input
           type="range"
+          aria-label="Year"
           min="0"
           max="5"
           step="1"
@@ -10960,6 +11068,22 @@ hotspotDisplayFilter={
 )}
 
 
+    </div>
+  );
+}
+
+function PanelCloseButton({ title, label, onClick }) {
+  return (
+    <div className="panel-close">
+      <strong>{title}</strong>
+
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+      >
+        ×
+      </button>
     </div>
   );
 }
