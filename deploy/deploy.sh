@@ -17,6 +17,9 @@ set -euo pipefail
 APP_DIR="${APP_DIR:-/home/ubuntu/mining-digital-twin}"
 BRANCH="${BRANCH:-main}"
 HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8001/api/health}"
+TITILER_HEALTH_URL="${TITILER_HEALTH_URL:-http://127.0.0.1:8000/healthz}"
+# What --force and a rollback rebuild/restart
+ALL_PARTS=$'backend/\nfrontend/\ndeploy/titiler_guard.py'
 FORCE=0
 [ "${1:-}" = "--force" ] && FORCE=1
 
@@ -57,7 +60,7 @@ if ! git diff --quiet || ! git diff --cached --quiet; then
 fi
 
 if [ "$FORCE" -eq 1 ]; then
-  CHANGED=$'backend/\nfrontend/'
+  CHANGED="$ALL_PARTS"
 else
   CHANGED="$(git diff --name-only "$OLD" "$NEW")"
 fi
@@ -82,12 +85,19 @@ build_and_restart() {
     log "restarting backend"
     sudo systemctl restart minetwin-backend || return 1
   fi
+
+  if echo "$changed" | grep -q '^deploy/titiler_guard.py$'; then
+    log "restarting titiler"
+    sudo systemctl restart minetwin-titiler || return 1
+    health_ok "$TITILER_HEALTH_URL" || return 1
+  fi
   return 0
 }
 
 health_ok() {
+  local url="${1:-$HEALTH_URL}"
   for _ in 1 2 3 4 5 6 7 8 9 10; do
-    if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
+    if curl -fsS --max-time 5 "$url" >/dev/null 2>&1; then
       return 0
     fi
     sleep 3
@@ -107,6 +117,6 @@ fi
 log "ERROR: deploy failed; rolling back to ${OLD:0:7}"
 echo "$NEW" > "$FAILED_FILE"
 git reset --hard --quiet "$OLD"
-build_and_restart $'backend/\nfrontend/' || true
+build_and_restart "$ALL_PARTS" || true
 health_ok && log "rollback OK" || log "ERROR: rollback health check failed too"
 exit 1

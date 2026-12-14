@@ -58,3 +58,22 @@ bash deploy/deploy.sh --force
 
 The server needs read access to the private GitHub repo (an SSH deploy key or
 the existing SSH remote). Check with `git fetch origin`.
+
+## TiTiler allow-list
+
+TiTiler opens whatever its public `?url=` parameter names, so production runs
+it through `deploy/titiler_guard.py`. Only files under `TITILER_ALLOWED_ROOT`
+(`Data/`) can be opened. Other paths, remote URLs and GDAL `/vsi...` paths get
+403, and methods other than GET/HEAD/OPTIONS get 405.
+
+Changing `titiler_guard.py` deploys like other code (TiTiler is restarted and
+checked). The systemd unit is not deployed automatically; after changing
+`deploy/minetwin-titiler.service`, run on the server:
+
+```bash
+sudo cp ~/mining-digital-twin/deploy/minetwin-titiler.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl restart minetwin-titiler
+```
+
+Check: `curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8000/cog/info?url=/etc/passwd'`
+must print 403.
