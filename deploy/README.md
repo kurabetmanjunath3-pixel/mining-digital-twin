@@ -77,3 +77,54 @@ sudo systemctl daemon-reload && sudo systemctl restart minetwin-titiler
 
 Check: `curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8000/cog/info?url=/etc/passwd'`
 must print 403.
+
+## Backups and restore
+
+`minetwin-backup.timer` runs `deploy/backup_db.sh` every night at 02:30 UTC
+(08:00 IST). On the server it writes, and keeps the newest 7 of each:
+
+- `~/minetwin_backups/db/minetwin-YYYY-MM-DD.dump` and its `.sha256`
+- `~/minetwin_backups/config/config-YYYY-MM-DD.tgz`: nginx site, systemd units,
+  `.env` and `.env.production`. It contains the database password; keep it private.
+
+Not covered: the rasters in `Data/`, and loss of the server itself, because
+these files are on the same disk as the database. That needs an off-site copy.
+
+```bash
+journalctl -u minetwin-backup -n 20 --no-pager     # last backup log
+sudo systemctl start minetwin-backup.service       # back up now
+bash ~/mining-digital-twin/deploy/restore_test.sh  # prove the newest dump restores
+```
+
+The restore test uses a scratch database and only reads the live one.
+
+### Emergency: restore the live database
+
+This replaces everything in `minetwin` with the chosen dump; later changes are
+lost. It runs as one transaction, so if it fails the database is left as it was.
+
+```bash
+# 1. Pick a dump and check it
+cd ~/minetwin_backups/db && ls -l
+DUMP=minetwin-YYYY-MM-DD.dump
+sha256sum --check "$DUMP.sha256"
+
+# 2. Stop what uses the database, and pause auto-deploy
+sudo systemctl stop minetwin-deploy.timer minetwin-backend minetwin-pgtileserv
+
+# 3. Keep a copy of the current state, if it can still be read
+sudo -u postgres pg_dump -Fc -d minetwin > ~/minetwin-before-restore.dump
+
+# 4. Restore
+sudo -u postgres pg_restore --clean --if-exists --single-transaction -d minetwin < "$DUMP"
+
+# 5. Start everything again and check
+sudo systemctl start minetwin-pgtileserv minetwin-backend minetwin-deploy.timer
+curl -fsS http://127.0.0.1:8001/api/db-health
+```
+
+If the `minetwin` database no longer exists, run
+`sudo -u postgres createdb -T template0 minetwin` before step 4.
+
+To get a config file back, extract the archive to an empty folder and copy what
+you need: `mkdir ~/cfg && tar -xzf config-YYYY-MM-DD.tgz -C ~/cfg`.
