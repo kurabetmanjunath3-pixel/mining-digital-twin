@@ -105,7 +105,7 @@ const LULC_CONFIG = {
       },
 
       2: {
-        name: "Barren",
+        name: "Barren / scrub",
         color: "#CC9368"
       },
 
@@ -154,7 +154,7 @@ const LULC_CONFIG = {
       },
 
       2: {
-        name: "Barren Land",
+        name: "Barren / scrub",
         color: "#CC9368"
       },
 
@@ -199,7 +199,7 @@ const LULC_CONFIG = {
       },
 
       1: {
-        name: "Barren Land",
+        name: "Barren / scrub",
         color: "#CC9368"
       },
 

@@ -25,12 +25,11 @@ stored NDVI maps (`Data/Processed/NDVI/NDVI`), 2000 to 2025:
 | Same limits, class 5 from 0.5 | 202,510 ha (20.5%) | 501,682 ha (50.7%) | 285,093 ha (28.8%) | 874 ha |
 | Same limits, class 5 from 0.4 | 214,229 ha (21.7%) | 466,129 ha (47.1%) | 308,927 ha (31.2%) | 2,318 ha |
 
-**Corrected on the laptop on 14 December 2026.** In the NDVI maps of 2000, 2005 and
+**Corrected on 14 December 2026, on the laptop and the live site.** In the NDVI maps of 2000, 2005 and
 2015, pixels of class 5 with NDVI below 0.5 are now class 4, so all six years use
 -0.1, 0.2, 0.3 and 0.5. The app then gives, for 2000 to 2025: hotspot 202,517 ha
 (20.5%), stable 501,617 ha (50.7%), improvement 285,164 ha (28.8%), high hotspot
-876 ha. The old maps are in `Data/COG/ndvi/_old_2026-12-14`. The live site needs
-the same three maps copied to it; its hotspot maps then rebuild by themselves.
+876 ha. The old maps are in `Data/COG/ndvi/_old_2026-12-14`.
 
 Sensors also differ between the years (Landsat to 2015, Sentinel-2 after), which
 this table does not correct.
@@ -60,7 +59,7 @@ hotspot area to within 2 ha.
 | --- | --- | --- | --- | --- |
 | Mining_Expansion | Non-mining pixels were removed before the years were compared, so both change maps were empty (the stored files hold only 0). Used 2009, while the app shows 2010. | Non-mining is kept as 0. Pixels without a clear image stay "no data" instead of becoming 0, because filling them would turn data gaps into mining change. Year 2010. | Bare Soil Index 2010 (now made from 2009), and so the 2010 score. The mining extents in the app are separate, much smaller polygons and would not change by themselves. | No change to the 2025 or 2000-2025 figures. The 2010 point of a trend can change. |
 | NDVI | The statistics table was exported empty. The 2025 window ran to 2027. | The table holds the mean per year. Every window ends in 2025 at the latest. The class limits are written at the top. | NDVI 2025, Change Hotspot, vegetation score. | **Yes**: all hotspot figures, and possibly the risk percentages. |
-| LULC | Data for December 2020 was named 2015. The study area was not defined in the script. | One `year` setting drives the dates and the names. The study area is loaded. | None. The app's land cover has six classes including Mining, which Dynamic World does not have. The ArcGIS project `Final_lulc/lulc.aprx` clips files named `LULC_2010_SVM.tif` to `LULC_2025_SVM.tif`, so a support vector machine classification is likely; the sensor is not recorded. | None known. The method text must not name this script as the source. |
+| LULC | Data for December 2020 was named 2015. The study area was not defined in the script. | One `year` setting drives the dates and the names. The study area is loaded. | None. The app's land cover has six classes including Mining, which Dynamic World does not have. The ArcGIS project `Final_lulc/lulc.aprx` clips files named `LULC_2010_SVM.tif` to `LULC_2025_SVM.tif`, so a support vector machine classification is likely; the sensor is not recorded. **Since 14 December 2026 the 2015, 2020 and 2025 maps come from Dynamic World instead; see below.** | None known. The method text must not name this script as the source. |
 | EVI & Vegetation Loss | MODIS (250 m) for 2000-2010 and Sentinel-2 (10 m) for 2015-2025, so the change map mixed two sensors. `S2_SR_HARMONIZED` has no images in 2015. | MODIS for every year, from 18 February (when MODIS starts in 2000), exported at 250 m. | Vegetation Loss, and so the vegetation score, for all years. | **Possibly**: the risk percentages (Donimalai 56%, Sonduru 51%, scenarios). The hotspot figures do not use it. |
 | NDWI, Waterbody_shrinkage | Water limit of -0.05, which also takes in wet soil. The class numbers in the app were not explained. | Limit of 0, set in one place. Mapping written down: -1 becomes 5 (shrinkage); 0 and +1 become 3 (no shrinkage). | Waterbody Shrinkage, very slightly: lost water goes from 12.8 to 13.0 km2 on the stored maps. Not part of any score. | No figure known. |
 | Watershed | The study area was a rectangle about 70 km north of the districts. | Uses the study area. The header now says what it does: it exports the boundary and does not calculate a watershed. | None. | None known. |
@@ -90,3 +89,36 @@ The other scripts are unchanged.
   per 100 m cell (0 to 10,000), so "more than 20" means 0.2% built-up.
 - On the stored maps, water gain from 2000 to 2025 is about 104 km2, eight times
   the loss. The app's shrinkage layer does not show gain.
+
+## Land cover 2015, 2020 and 2025 (Dynamic World)
+
+Replaced on 14 December 2026; 2010 is unchanged. Each map is the most frequent
+Dynamic World V1 label per 10 m pixel, then the most frequent label in each 30 m
+pixel of the app's grid, from October to December images only: 38 in 2015
+(Dynamic World has none earlier that year), 77 in 2020 and 94 in 2025.
+
+| App class | Dynamic World class |
+|---|---|
+| Water | water |
+| Forest | trees |
+| Agriculture | crops, flooded vegetation |
+| Built-up | built |
+| Barren / scrub | shrub and scrub, grass, bare, snow |
+| Mining | the whole mining extent of that year, plus bare or built ground inside a lease |
+
+| ha | 2015 | 2020 | 2025 |
+|---|---|---|---|
+| Water | 25,351 | 36,957 | 38,404 |
+| Built-up | 36,090 | 46,172 | 44,045 |
+| Barren / scrub | 329,238 | 190,883 | 175,148 |
+| Forest | 174,182 | 254,165 | 301,237 |
+| Mining | 1,616 | 1,947 | 1,865 |
+| Agriculture | 417,977 | 459,264 | 428,689 |
+| No data | 4,933 | 0 | 0 |
+
+The three years share a season but not the number of images: half of the 2015
+pixels were seen four times or less. "Forest" holds every pixel labelled trees,
+so it is not official forest area, and the rise from 2015 to 2025 is not proof of
+forest growth. 2010 comes from another method. No accuracy check was made. The old
+maps are in `Data/COG/lulc/_old_2026-12-14`; the scripts and data are in
+`Data/Processed/LULC_dynamic_world_2026-12-14`.
