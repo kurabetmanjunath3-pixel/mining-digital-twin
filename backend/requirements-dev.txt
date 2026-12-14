@@ -1,0 +1,6 @@
+# To run the tests:  pip install -r backend/requirements-dev.txt
+#                    python -m pytest backend/tests
+-r requirements.txt
+pytest==9.2.0
+# Used by FastAPI's test client
+httpx2==2.13.1
