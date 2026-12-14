@@ -20,6 +20,19 @@ database. Those stay as they are on the server.
 Never edit tracked code directly on the server: the deploy stops and logs an
 error until those edits are committed or stashed.
 
+## Tests
+
+GitHub runs these on every push. To run them on the laptop, from the project
+folder:
+
+```powershell
+npm --prefix frontend test
+.venv\Scripts\python.exe -m pytest backend/tests
+```
+
+Backend tests that need the database or `Data/COG` are skipped where those are
+missing. The server's Python packages are pinned in `backend/requirements.txt`.
+
 ## Checking a deploy (on the server)
 
 ```bash
