@@ -1,10 +1,12 @@
 from pathlib import Path
 import os
+import threading
 
 import httpx
 import psycopg
 import numpy as np
 import rasterio
+import rasterio.errors
 
 from rasterio.warp import (
     transform as rio_transform,
@@ -2493,6 +2495,245 @@ def environmental_change_alignment(
 # TRUE PIXEL-LEVEL ENVIRONMENTAL CHANGE RASTER
 # ============================================================
 
+# One build at a time. The server has little memory and no swap, so
+# parallel full-size builds could get the whole backend killed.
+change_raster_lock = threading.Lock()
+
+# Pixel counts of finished change rasters:
+# path -> ((modified time, size), counts)
+change_raster_counts = {}
+
+
+def read_change_raster_counts(
+    output_path: Path,
+    baseline_path: Path,
+    selected_path: Path
+):
+    """
+    Pixels per class in an existing change raster, or None when it is
+    missing, older than its sources, damaged or on a different grid.
+    """
+
+    try:
+        info = output_path.stat()
+    except FileNotFoundError:
+        return None
+
+    newest_source = max(
+        baseline_path.stat().st_mtime,
+        selected_path.stat().st_mtime
+    )
+
+    if (
+        info.st_size == 0
+        or
+        info.st_mtime < newest_source
+    ):
+        return None
+
+    signature = (
+        info.st_mtime_ns,
+        info.st_size
+    )
+
+    cached = change_raster_counts.get(
+        output_path
+    )
+
+    if cached and cached[0] == signature:
+        return cached[1]
+
+    counts = np.zeros(
+        256,
+        dtype=np.int64
+    )
+
+    try:
+
+        with rasterio.open(
+            baseline_path
+        ) as source, rasterio.open(
+            output_path
+        ) as result:
+
+            if (
+                result.dtypes != ("uint8",)
+                or
+                result.shape != source.shape
+                or
+                result.crs != source.crs
+                or
+                not result.transform.almost_equals(
+                    source.transform
+                )
+            ):
+                return None
+
+            # Reading every block also proves the file is complete.
+            for _, window in result.block_windows(1):
+
+                counts += np.bincount(
+                    result.read(
+                        1,
+                        window=window
+                    ).ravel(),
+                    minlength=256
+                )
+
+    except rasterio.errors.RasterioError:
+        return None
+
+    if counts[8:].any():
+        return None
+
+    change_raster_counts[output_path] = (
+        signature,
+        counts
+    )
+
+    return counts
+
+
+def build_change_raster(
+    output_path: Path,
+    baseline_path: Path,
+    selected_path: Path,
+    metric: str
+):
+    """
+    Write the 7-class change raster block by block, so memory use stays
+    small. The file appears under its real name only when complete.
+    """
+
+    partial_path = output_path.with_name(
+        output_path.stem + ".partial.tif"
+    )
+
+    try:
+
+        with rasterio.open(
+            baseline_path
+        ) as baseline_src, rasterio.open(
+            selected_path
+        ) as selected_src:
+
+            # ------------------------------------------------
+            # FINAL SAFETY CHECK
+            # ------------------------------------------------
+
+            aligned = (
+                baseline_src.crs == selected_src.crs
+                and
+                baseline_src.shape == selected_src.shape
+                and
+                np.allclose(
+                    tuple(baseline_src.transform),
+                    tuple(selected_src.transform),
+                    rtol=0,
+                    atol=1e-9
+                )
+            )
+
+            if not aligned:
+
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Rasters are not aligned. "
+                        "Direct differencing stopped."
+                    )
+                )
+
+            # NDVI: 0 = background
+            # BSI:  0 = background, 127 = NoData
+            invalid_values = (
+                [0]
+                if metric == "ndvi"
+                else
+                [0, 127]
+            )
+
+            profile = baseline_src.profile.copy()
+
+            profile.update(
+                dtype="uint8",
+                count=1,
+                nodata=0,
+                compress="deflate",
+                tiled=True,
+                blockxsize=512,
+                blockysize=512
+            )
+
+            with rasterio.open(
+                partial_path,
+                "w",
+                **profile
+            ) as dst:
+
+                for _, window in dst.block_windows(1):
+
+                    baseline = baseline_src.read(
+                        1,
+                        window=window
+                    )
+
+                    selected = selected_src.read(
+                        1,
+                        window=window
+                    )
+
+                    valid = ~(
+                        np.isin(baseline, invalid_values)
+                        |
+                        np.isin(selected, invalid_values)
+                    )
+
+                    if baseline_src.nodata is not None:
+                        valid &= baseline != baseline_src.nodata
+
+                    if selected_src.nodata is not None:
+                        valid &= selected != selected_src.nodata
+
+                    # Negative = worsening, 0 = stable,
+                    # positive = improvement. int16 so uint8 cannot
+                    # wrap around.
+                    change = (
+                        selected.astype(np.int16)
+                        -
+                        baseline.astype(np.int16)
+                    )
+
+                    # More bare soil means worsening.
+                    if metric == "bsi":
+                        change = -change
+
+                    # -3 or less -> 1 (high hotspot), 0 -> 4 (stable),
+                    # 3 or more -> 7 (high improvement), no data -> 0
+                    change_class = np.where(
+                        valid,
+                        np.clip(change, -3, 3) + 4,
+                        0
+                    ).astype(np.uint8)
+
+                    dst.write(
+                        change_class,
+                        1,
+                        window=window
+                    )
+
+        os.replace(
+            partial_path,
+            output_path
+        )
+
+    finally:
+
+        partial_path.unlink(
+            missing_ok=True
+        )
+
+
 @app.get("/api/environment/change-raster")
 def environmental_change_raster(
 
@@ -2660,356 +2901,60 @@ def environmental_change_raster(
 
 
     # ========================================================
-    # READ SOURCE RASTERS
+    # REUSE THE FINISHED RASTER, OR BUILD IT ONCE
     # ========================================================
+
+    sources = (
+        baseline_path,
+        selected_path
+    )
+
+    counts = read_change_raster_counts(
+        output_path,
+        *sources
+    )
+
+    if counts is None:
+
+        with change_raster_lock:
+
+            # Another request may have built it while this one waited.
+            counts = read_change_raster_counts(
+                output_path,
+                *sources
+            )
+
+            if counts is None:
+
+                build_change_raster(
+                    output_path,
+                    *sources,
+                    metric
+                )
+
+                counts = read_change_raster_counts(
+                    output_path,
+                    *sources
+                )
+
+    if counts is None:
+
+        raise HTTPException(
+            status_code=500,
+            detail="The change raster could not be built."
+        )
+
 
     with rasterio.open(
         baseline_path
-    ) as baseline_src, rasterio.open(
-        selected_path
-    ) as selected_src:
+    ) as baseline_src:
 
+        raster_width = baseline_src.width
 
-        # ----------------------------------------------------
-        # FINAL SAFETY CHECK
-        # ----------------------------------------------------
-
-        aligned = (
-
-            baseline_src.crs
-            ==
-            selected_src.crs
-
-            and
-
-            baseline_src.width
-            ==
-            selected_src.width
-
-            and
-
-            baseline_src.height
-            ==
-            selected_src.height
-
-            and
-
-            np.allclose(
-                tuple(
-                    baseline_src.transform
-                ),
-                tuple(
-                    selected_src.transform
-                ),
-                rtol=0,
-                atol=1e-9
-            )
-
-        )
-
-
-        if not aligned:
-
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    "Rasters are not aligned. "
-                    "Direct differencing stopped."
-                )
-            )
-
-
-        baseline = (
-            baseline_src.read(
-                1
-            )
-        )
-
-
-        selected = (
-            selected_src.read(
-                1
-            )
-        )
-
-
-        # Convert before subtraction so uint8
-        # cannot wrap around.
-
-        baseline_int = (
-            baseline.astype(
-                np.int16
-            )
-        )
-
-
-        selected_int = (
-            selected.astype(
-                np.int16
-            )
-        )
-
-
-        # ====================================================
-        # VALID PIXELS
-        # ====================================================
-
-        valid = np.ones(
-            baseline.shape,
-            dtype=bool
-        )
-
-
-        if (
-            baseline_src.nodata
-            is not None
-        ):
-
-            valid &= (
-                baseline
-                !=
-                baseline_src.nodata
-            )
-
-
-        if (
-            selected_src.nodata
-            is not None
-        ):
-
-            valid &= (
-                selected
-                !=
-                selected_src.nodata
-            )
-
-
-        if metric == "ndvi":
-
-            # NDVI class 0 is background.
-
-            valid &= (
-                baseline != 0
-            )
-
-            valid &= (
-                selected != 0
-            )
-
-
-        else:
-
-            # BSI:
-            # 0   = background
-            # 127 = NoData
-
-            valid &= (
-                baseline != 0
-            )
-
-            valid &= (
-                selected != 0
-            )
-
-            valid &= (
-                baseline != 127
-            )
-
-            valid &= (
-                selected != 127
-            )
-
-
-        # ====================================================
-        # UNIFIED ENVIRONMENTAL CHANGE SCORE
-        #
-        # Negative = environmental worsening
-        # Zero     = stable
-        # Positive = environmental improvement
-        # ====================================================
-
-        if metric == "ndvi":
-
-            environmental_change = (
-
-                selected_int
-                -
-                baseline_int
-
-            )
-
-
-        else:
-
-            # Increasing BSI means more bare soil,
-            # therefore environmental worsening.
-            #
-            # Reverse the subtraction so positive
-            # always means improvement.
-
-            environmental_change = (
-
-                baseline_int
-                -
-                selected_int
-
-            )
-
-
-        # ====================================================
-        # OUTPUT CLASS RASTER
-        # ====================================================
-
-        change_class = np.zeros(
-            baseline.shape,
-            dtype=np.uint8
-        )
-
-
-        # High hotspot
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                <= -3
-            )
-        ] = 1
-
-
-        # Moderate hotspot
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                == -2
-            )
-        ] = 2
-
-
-        # Low hotspot
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                == -1
-            )
-        ] = 3
-
-
-        # Stable
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                == 0
-            )
-        ] = 4
-
-
-        # Low improvement
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                == 1
-            )
-        ] = 5
-
-
-        # Moderate improvement
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                == 2
-            )
-        ] = 6
-
-
-        # High improvement
-        change_class[
-            valid
-            &
-            (
-                environmental_change
-                >= 3
-            )
-        ] = 7
-
-
-        # ====================================================
-        # WRITE GEOTIFF
-        # ====================================================
-
-        profile = (
-            baseline_src.profile.copy()
-        )
-
-
-        profile.update(
-
-            dtype=
-                "uint8",
-
-            count=
-                1,
-
-            nodata=
-                0,
-
-            compress=
-                "deflate",
-
-            tiled=
-                True,
-
-            blockxsize=
-                512,
-
-            blockysize=
-                512
-
-        )
-
-
-        with rasterio.open(
-            output_path,
-            "w",
-            **profile
-        ) as dst:
-
-            dst.write(
-                change_class,
-                1
-            )
-
-
-        # ====================================================
-        # PIXEL / AREA STATISTICS
-        # ====================================================
+        raster_height = baseline_src.height
 
         pixel_area_m2 = abs(
-
-            (
-                baseline_src.transform.a
-                *
-                baseline_src.transform.e
-            )
-
-            -
-
-            (
-                baseline_src.transform.b
-                *
-                baseline_src.transform.d
-            )
-
+            baseline_src.transform.determinant
         )
 
 
@@ -3018,22 +2963,8 @@ def environmental_change_raster(
     # ========================================================
 
     class_counts = {
-
-        class_value:
-            int(
-                np.count_nonzero(
-                    change_class
-                    ==
-                    class_value
-                )
-            )
-
-        for class_value
-        in range(
-            1,
-            8
-        )
-
+        class_value: int(counts[class_value])
+        for class_value in range(1, 8)
     }
 
 
@@ -3115,10 +3046,10 @@ def environmental_change_raster(
             str(output_path),
 
         "width":
-            change_class.shape[1],
+            raster_width,
 
         "height":
-            change_class.shape[0],
+            raster_height,
 
         "pixel_area_m2":
             pixel_area_m2,
