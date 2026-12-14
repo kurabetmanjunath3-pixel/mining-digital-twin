@@ -1,6 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import "./App.css";
 import MapView from "./MapView";
+import {
+  NO_MAPPED_DATA_LABEL,
+  RISK_WEIGHTS,
+  calculateHistoricalGisRisk,
+  calculateRiskScores,
+  riskLevelFromScore
+} from "./risk";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
@@ -329,93 +336,6 @@ const DEFAULT_ENV_POINT = {
   longitude: 76.41946871647215
 };
 
-function riskLevelFromScore(score) {
-
-  if (!Number.isFinite(score)) {
-    return {
-      label: "Unavailable",
-      level: "unknown"
-    };
-  }
-
-  if (score >= 3.25) {
-    return {
-      label: "Very High",
-      level: "very-high"
-    };
-  }
-
-  if (score >= 2.25) {
-    return {
-      label: "High",
-      level: "high"
-    };
-  }
-
-  if (score >= 1.25) {
-    return {
-      label: "Moderate",
-      level: "moderate"
-    };
-  }
-
-  if (score >= 0.5) {
-    return {
-      label: "Low",
-      level: "low"
-    };
-  }
-
-  return {
-    label: "Very Low",
-    level: "very-low"
-  };
-}
-
-
-// ======================================================
-// STUDY AREA CHECK
-// With no mapped raster value at the point there is nothing
-// to base a risk on, so distance to mines/drainage alone
-// must not produce a score
-// ======================================================
-
-const NO_MAPPED_DATA_LABEL =
-  "Outside study area / no data";
-
-
-function hasMappedData(spatialSample) {
-
-  return Object.values(
-    spatialSample?.rasters || {}
-  ).some(
-    (raster) =>
-      raster?.available
-  );
-}
-
-
-function averageValidScores(values) {
-
-  const valid =
-    values.filter(
-      (value) =>
-        Number.isFinite(value)
-    );
-
-  if (valid.length === 0) {
-    return null;
-  }
-
-  return (
-    valid.reduce(
-      (total, value) =>
-        total + value,
-      0
-    ) / valid.length
-  );
-}
-
 // ======================================================
 // RASTER ALIGNMENT TEXT FOR THE DATA INFO PANEL
 // check: null while loading, { error: true }, or { data }
@@ -502,418 +422,6 @@ function describeAlignment(check) {
 
 }
 
-function calculateHistoricalGisRisk(
-  spatialSample,
-  environmentContext
-) {
-
-  const rasters =
-    spatialSample?.rasters || {};
-
-  const mapped =
-    hasMappedData(spatialSample);
-
-  const ndvi =
-    rasters.ndvi || {};
-
-  const bsi =
-    rasters.bsi || {};
-
-  const soilErosion =
-    rasters.soil_erosion || {};
-
-  const drainageDensity =
-    rasters.drainage_density || {};
-
-  const airPollution =
-    rasters.air_pollution || {};
-
-  const apsi =
-    rasters.apsi || {};
-
-  const vegetationLoss =
-    rasters.vegetation_loss || {};
-
-
-  const mineDistance =
-    environmentContext
-      ?.nearest_mine
-      ?.distance_km != null
-      ? Number(
-          environmentContext
-            .nearest_mine
-            .distance_km
-        )
-      : NaN;
-
-
-  const drainageDistance =
-    environmentContext
-      ?.nearest_drainage
-      ?.distance_km != null
-      ? Number(
-          environmentContext
-            .nearest_drainage
-            .distance_km
-        )
-      : NaN;
-
-
-  // ====================================================
-  // AIR
-  // ====================================================
-
-  const airPollutionRisk =
-    airPollution.available &&
-    Number.isFinite(
-      Number(airPollution.value)
-    )
-      ? Math.max(
-          0,
-          Math.min(
-            4,
-            Number(airPollution.value) - 1
-          )
-        )
-      : null;
-
-
-  const apsiRisk =
-    apsi.available &&
-    Number.isFinite(
-      Number(apsi.value)
-    )
-      ? Math.max(
-          0,
-          Math.min(
-            4,
-            Number(apsi.value) - 1
-          )
-        )
-      : null;
-
-
-  const airRiskScore =
-    averageValidScores([
-      airPollutionRisk,
-      apsiRisk
-    ]);
-
-
-  // ====================================================
-  // VEGETATION
-  // ====================================================
-
-  let ndviRisk = null;
-
-  if (
-    ndvi.available &&
-    Number.isFinite(
-      Number(ndvi.value)
-    )
-  ) {
-
-    ndviRisk =
-      Math.max(
-        0,
-        Math.min(
-          4,
-          5 - Number(ndvi.value)
-        )
-      );
-
-  }
-
-
-  let vegetationLossRisk = null;
-
-  if (
-    vegetationLoss.available &&
-    Number.isFinite(
-      Number(vegetationLoss.value)
-    )
-  ) {
-
-    const value =
-      Number(
-        vegetationLoss.value
-      );
-
-    if (value === 1) {
-      vegetationLossRisk = 4;
-
-    } else if (value === 2) {
-      vegetationLossRisk = 3;
-
-    } else if (value === 3) {
-      vegetationLossRisk = 1;
-
-    } else if (
-      value === 4 ||
-      value === 5
-    ) {
-      vegetationLossRisk = 0;
-    }
-
-  }
-
-
-  const vegetationRiskScore =
-    averageValidScores([
-      ndviRisk,
-      vegetationLossRisk
-    ]);
-
-
-  // ====================================================
-  // SOIL / LAND
-  // ====================================================
-
-  const bsiRisk =
-    bsi.available &&
-    Number.isFinite(
-      Number(bsi.value)
-    )
-      ? Math.max(
-          0,
-          Math.min(
-            4,
-            Number(bsi.value) - 1
-          )
-        )
-      : null;
-
-
-  const soilErosionRisk =
-    soilErosion.available &&
-    Number.isFinite(
-      Number(soilErosion.value)
-    )
-      ? Math.max(
-          0,
-          Math.min(
-            4,
-            Number(soilErosion.value) - 1
-          )
-        )
-      : null;
-
-
-  const soilRiskScore =
-    averageValidScores([
-      bsiRisk,
-      soilErosionRisk
-    ]);
-
-
-  // ====================================================
-  // WATER
-  // ====================================================
-
-  const drainageDensityRisk =
-    drainageDensity.available &&
-    Number.isFinite(
-      Number(drainageDensity.value)
-    )
-      ? Math.max(
-          0,
-          Math.min(
-            4,
-            Number(drainageDensity.value) - 1
-          )
-        )
-      : null;
-
-
-  let drainageProximityRisk = null;
-
-  if (
-    mapped &&
-    Number.isFinite(
-      drainageDistance
-    )
-  ) {
-
-    if (drainageDistance <= 0.5) {
-      drainageProximityRisk = 4;
-
-    } else if (
-      drainageDistance <= 1
-    ) {
-      drainageProximityRisk = 3;
-
-    } else if (
-      drainageDistance <= 3
-    ) {
-      drainageProximityRisk = 2;
-
-    } else if (
-      drainageDistance <= 5
-    ) {
-      drainageProximityRisk = 1;
-
-    } else {
-      drainageProximityRisk = 0;
-    }
-
-  }
-
-
-  const waterRiskScore =
-    averageValidScores([
-      drainageDensityRisk,
-      drainageProximityRisk
-    ]);
-
-
-  // ====================================================
-  // MINING
-  // ====================================================
-
-  let miningRiskScore = null;
-
-  if (
-    mapped &&
-    Number.isFinite(
-      mineDistance
-    )
-  ) {
-
-    if (mineDistance <= 1) {
-      miningRiskScore = 4;
-
-    } else if (
-      mineDistance <= 3
-    ) {
-      miningRiskScore = 3;
-
-    } else if (
-      mineDistance <= 5
-    ) {
-      miningRiskScore = 2;
-
-    } else if (
-      mineDistance <= 10
-    ) {
-      miningRiskScore = 1;
-
-    } else {
-      miningRiskScore = 0;
-    }
-
-  }
-
-
-  // ====================================================
-  // OVERALL GIS RISK
-  // ====================================================
-
-  const components = [
-
-    {
-      score: airRiskScore,
-      weight: 0.25
-    },
-
-    {
-      score: vegetationRiskScore,
-      weight: 0.20
-    },
-
-    {
-      score: soilRiskScore,
-      weight: 0.20
-    },
-
-    {
-      score: waterRiskScore,
-      weight: 0.15
-    },
-
-    {
-      score: miningRiskScore,
-      weight: 0.20
-    }
-
-  ].filter(
-    (item) =>
-      Number.isFinite(item.score)
-  );
-
-
-  const totalWeight =
-    components.reduce(
-      (total, item) =>
-        total + item.weight,
-      0
-    );
-
-
-  const score =
-    totalWeight > 0
-      ? components.reduce(
-          (total, item) =>
-            total +
-            (
-              item.score *
-              item.weight
-            ),
-          0
-        ) / totalWeight
-      : null;
-
-
-  const risk =
-    riskLevelFromScore(
-      score
-    );
-
-
-  return {
-
-  year:
-    spatialSample?.year,
-
-  score,
-
-  percent:
-    Number.isFinite(score)
-      ? Math.round(
-          (score / 4) * 100
-        )
-      : null,
-
-  label:
-    mapped
-      ? risk.label
-      : "No data",
-
-  level:
-    risk.level,
-
-  domains: {
-
-    air:
-      airRiskScore,
-
-    vegetation:
-      vegetationRiskScore,
-
-    soil:
-      soilRiskScore,
-
-    water:
-      waterRiskScore,
-
-    mining:
-      miningRiskScore
-
-  }
-
-};
-
-}
-
 function buildSituationAssessment(
   environmentData,
   environmentContext,
@@ -947,14 +455,6 @@ const drainageOrder =
 
   const rasters =
   spatialSample?.rasters || {};
-
-const mapped =
-  hasMappedData(spatialSample);
-
-// Sample loaded, but nothing is mapped here
-const outsideStudyArea =
-  Boolean(spatialSample) &&
-  !mapped;
 
 const lst =
   rasters.lst || {};
@@ -999,389 +499,44 @@ const aqi =
     Number(mine.distance_km);
 
 // ======================================================
-// DOMAIN RISK SCORES
-// Scale: 0 = very low → 4 = very high
+// DOMAIN RISK SCORES (see risk.js)
 // ======================================================
 
+const {
+  mapped,
+  indicators: indicatorRisks,
+  domains: domainScores,
+  score: overallRiskScore,
+  percent: overallRiskPercent
+} =
+  calculateRiskScores({
+    spatialSample,
+    mineDistance,
+    drainageDistance
+  });
 
-// ------------------------------------------------------
-// AIR RISK
-// ------------------------------------------------------
-
-let aqiRisk = null;
-
-if (Number.isFinite(aqi)) {
-
-  if (aqi <= 50) {
-    aqiRisk = 0;
-  } else if (aqi <= 100) {
-    aqiRisk = 1;
-  } else if (aqi <= 150) {
-    aqiRisk = 2;
-  } else if (aqi <= 200) {
-    aqiRisk = 3;
-  } else {
-    aqiRisk = 4;
-  }
-
-}
-
-
-let pm25Risk = null;
-
-if (Number.isFinite(pm25)) {
-
-  if (pm25 <= 12) {
-    pm25Risk = 0;
-  } else if (pm25 <= 35.4) {
-    pm25Risk = 1;
-  } else if (pm25 <= 55.4) {
-    pm25Risk = 2;
-  } else if (pm25 <= 150.4) {
-    pm25Risk = 3;
-  } else {
-    pm25Risk = 4;
-  }
-
-}
-
-let pm10Risk = null;
-
-if (Number.isFinite(pm10)) {
-
-  if (pm10 <= 54) {
-
-    pm10Risk = 0;
-
-  } else if (pm10 <= 154) {
-
-    pm10Risk = 1;
-
-  } else if (pm10 <= 254) {
-
-    pm10Risk = 2;
-
-  } else if (pm10 <= 354) {
-
-    pm10Risk = 3;
-
-  } else {
-
-    pm10Risk = 4;
-
-  }
-
-}
-
-const airPollutionRisk =
-  airPollution.available &&
-  Number.isFinite(
-    Number(airPollution.value)
-  )
-    ? Math.max(
-        0,
-        Math.min(
-          4,
-          Number(airPollution.value) - 1
-        )
-      )
-    : null;
-
-const apsiRisk =
-  apsi.available &&
-  Number.isFinite(
-    Number(apsi.value)
-  )
-    ? Math.max(
-        0,
-        Math.min(
-          4,
-          Number(apsi.value) - 1
-        )
-      )
-    : null;
-
-
-const currentAirRisk =
-  Number.isFinite(aqiRisk)
-    ? aqiRisk
-    : averageValidScores([
-        pm25Risk,
-        pm10Risk
-      ]);
-
-
-const airRiskScore =
-  averageValidScores([
-    airPollutionRisk,
-    apsiRisk
-  ]);
+// Sample loaded, but nothing is mapped here
+const outsideStudyArea =
+  Boolean(spatialSample) &&
+  !mapped;
 
 const airRisk =
-  riskLevelFromScore(
-    airRiskScore
-  );
-
-
-// ------------------------------------------------------
-// VEGETATION RISK
-// Lower NDVI class = higher vegetation stress
-// ------------------------------------------------------
-
-let ndviRisk = null;
-
-if (
-  ndvi.available &&
-  Number.isFinite(
-    Number(ndvi.value)
-  )
-) {
-
-  const ndviClass =
-    Number(ndvi.value);
-
-  ndviRisk =
-    Math.max(
-      0,
-      Math.min(
-        4,
-        5 - ndviClass
-      )
-    );
-
-}
-
-let vegetationLossRisk = null;
-
-if (
-  vegetationLoss.available &&
-  Number.isFinite(
-    Number(vegetationLoss.value)
-  )
-) {
-
-  const vegetationLossClass =
-    Number(
-      vegetationLoss.value
-    );
-
-
-  if (vegetationLossClass === 1) {
-
-    // Severe vegetation loss
-    vegetationLossRisk = 4;
-
-  } else if (
-    vegetationLossClass === 2
-  ) {
-
-    // Moderate vegetation loss
-    vegetationLossRisk = 3;
-
-  } else if (
-    vegetationLossClass === 3
-  ) {
-
-    // Stable
-    vegetationLossRisk = 1;
-
-  } else if (
-    vegetationLossClass === 4
-  ) {
-
-    // Moderate vegetation gain
-    vegetationLossRisk = 0;
-
-  } else if (
-    vegetationLossClass === 5
-  ) {
-
-    // High vegetation gain
-    vegetationLossRisk = 0;
-
-  }
-
-}
-
-const vegetationRiskScore =
-  averageValidScores([
-    ndviRisk,
-    vegetationLossRisk
-  ]);
+  riskLevelFromScore(domainScores.air);
 
 const vegetationRisk =
-  riskLevelFromScore(
-    vegetationRiskScore
-  );
-
-
-// ------------------------------------------------------
-// SOIL / LAND RISK
-// ------------------------------------------------------
-
-const bsiRisk =
-  bsi.available &&
-  Number.isFinite(
-    Number(bsi.value)
-  )
-    ? Math.max(
-        0,
-        Math.min(
-          4,
-          Number(bsi.value) - 1
-        )
-      )
-    : null;
-
-
-const soilErosionRisk =
-  soilErosion.available &&
-  Number.isFinite(
-    Number(soilErosion.value)
-  )
-    ? Math.max(
-        0,
-        Math.min(
-          4,
-          Number(soilErosion.value) - 1
-        )
-      )
-    : null;
-
-
-const soilRiskScore =
-  averageValidScores([
-    bsiRisk,
-    soilErosionRisk
-  ]);
+  riskLevelFromScore(domainScores.vegetation);
 
 const soilRisk =
-  riskLevelFromScore(
-    soilRiskScore
-  );
-
-
-// ------------------------------------------------------
-// WATER SENSITIVITY
-// Distance to drainage
-// ------------------------------------------------------
-
-const drainageDensityRisk =
-  drainageDensity.available &&
-  Number.isFinite(
-    Number(drainageDensity.value)
-  )
-    ? Math.max(
-        0,
-        Math.min(
-          4,
-          Number(drainageDensity.value) - 1
-        )
-      )
-    : null;
-
-let drainageProximityRisk =
-  null;
-
-if (
-  mapped &&
-  Number.isFinite(
-    drainageDistance
-  )
-) {
-
-  if (drainageDistance <= 0.5) {
-
-    drainageProximityRisk = 4;
-
-  } else if (
-    drainageDistance <= 1
-  ) {
-
-    drainageProximityRisk = 3;
-
-  } else if (
-    drainageDistance <= 3
-  ) {
-
-    drainageProximityRisk = 2;
-
-  } else if (
-    drainageDistance <= 5
-  ) {
-
-    drainageProximityRisk = 1;
-
-  } else {
-
-    drainageProximityRisk = 0;
-
-  }
-
-}
-
-
-const waterRiskScore =
-  averageValidScores([
-    drainageDensityRisk,
-    drainageProximityRisk
-  ]);
+  riskLevelFromScore(domainScores.soil);
 
 const waterRisk =
-  riskLevelFromScore(
-    waterRiskScore
-  );
-
-
-// ------------------------------------------------------
-// MINING PRESSURE
-// ------------------------------------------------------
-
-let miningRiskScore =
-  null;
-
-if (
-  mapped &&
-  Number.isFinite(
-    mineDistance
-  )
-) {
-
-  if (mineDistance <= 1) {
-
-    miningRiskScore = 4;
-
-  } else if (
-    mineDistance <= 3
-  ) {
-
-    miningRiskScore = 3;
-
-  } else if (
-    mineDistance <= 5
-  ) {
-
-    miningRiskScore = 2;
-
-  } else if (
-    mineDistance <= 10
-  ) {
-
-    miningRiskScore = 1;
-
-  } else {
-
-    miningRiskScore = 0;
-
-  }
-
-}
-
+  riskLevelFromScore(domainScores.water);
 
 const miningRisk =
-  riskLevelFromScore(
-    miningRiskScore
-  );
+  riskLevelFromScore(domainScores.mining);
+
+const overallRisk =
+  riskLevelFromScore(overallRiskScore);
 
 
 // ======================================================
@@ -1394,8 +549,8 @@ const domainRisks = [
     label: "Air Risk",
     riskLabel: airRisk.label,
     level: airRisk.level,
-    score: airRiskScore,
-    weight: 0.25,
+    score: domainScores.air,
+    weight: RISK_WEIGHTS.air,
 
     detail:
   `Air Pollution ${
@@ -1411,8 +566,8 @@ const domainRisks = [
     label: "Vegetation Risk",
     riskLabel: vegetationRisk.label,
     level: vegetationRisk.level,
-    score: vegetationRiskScore,
-    weight: 0.20,
+    score: domainScores.vegetation,
+    weight: RISK_WEIGHTS.vegetation,
 
     detail:
       `NDVI ${
@@ -1428,8 +583,8 @@ const domainRisks = [
     label: "Soil / Land Risk",
     riskLabel: soilRisk.label,
     level: soilRisk.level,
-    score: soilRiskScore,
-    weight: 0.20,
+    score: domainScores.soil,
+    weight: RISK_WEIGHTS.soil,
 
     detail:
       `BSI ${
@@ -1445,8 +600,8 @@ const domainRisks = [
     label: "Water Sensitivity",
     riskLabel: waterRisk.label,
     level: waterRisk.level,
-    score: waterRiskScore,
-    weight: 0.15,
+    score: domainScores.water,
+    weight: RISK_WEIGHTS.water,
 
     detail:
       `Drainage Density ${
@@ -1464,8 +619,8 @@ const domainRisks = [
     label: "Mining Pressure",
     riskLabel: miningRisk.label,
     level: miningRisk.level,
-    score: miningRiskScore,
-    weight: 0.20,
+    score: domainScores.mining,
+    weight: RISK_WEIGHTS.mining,
 
     detail:
       Number.isFinite(mineDistance)
@@ -1476,90 +631,6 @@ const domainRisks = [
 ];
 
 // ======================================================
-// OVERALL GIS ENVIRONMENTAL RISK
-// ======================================================
-
-const riskComponents = [
-
-  {
-    score: airRiskScore,
-    weight: 0.25
-  },
-
-  {
-    score: vegetationRiskScore,
-    weight: 0.20
-  },
-
-  {
-    score: soilRiskScore,
-    weight: 0.20
-  },
-
-  {
-    score: waterRiskScore,
-    weight: 0.15
-  },
-
-  {
-    score: miningRiskScore,
-    weight: 0.20
-  }
-
-];
-
-
-const validRiskComponents =
-  riskComponents.filter(
-    (item) =>
-      Number.isFinite(item.score)
-  );
-
-
-const totalRiskWeight =
-  validRiskComponents.reduce(
-    (total, item) =>
-      total + item.weight,
-    0
-  );
-
-
-const overallRiskScore =
-  totalRiskWeight > 0
-    ? (
-        validRiskComponents.reduce(
-          (total, item) =>
-            total +
-            (
-              item.score *
-              item.weight
-            ),
-          0
-        ) /
-        totalRiskWeight
-      )
-    : null;
-
-
-const overallRisk =
-  riskLevelFromScore(
-    overallRiskScore
-  );
-
-
-const overallRiskPercent =
-  Number.isFinite(
-    overallRiskScore
-  )
-    ? Math.round(
-        (
-          overallRiskScore /
-          4
-        ) * 100
-      )
-    : null;
-
-    // ======================================================
 // ASSESSMENT DATA COVERAGE
 // ======================================================
 
@@ -2254,56 +1325,56 @@ const riskDriverCandidates = [
 
   {
     label: "Air Pollution",
-    score: airPollutionRisk,
+    score: indicatorRisks.airPollution,
     value:
       airPollution.class_name || "Unavailable"
   },
 
   {
     label: "APSI",
-    score: apsiRisk,
+    score: indicatorRisks.apsi,
     value:
       apsi.class_name || "Unavailable"
   },
 
   {
     label: "Vegetation Condition",
-    score: ndviRisk,
+    score: indicatorRisks.ndvi,
     value:
       ndvi.class_name || "Unavailable"
   },
 
   {
     label: "Vegetation Change",
-    score: vegetationLossRisk,
+    score: indicatorRisks.vegetationLoss,
     value:
       vegetationLoss.class_name || "Unavailable"
   },
 
   {
     label: "Bare Soil",
-    score: bsiRisk,
+    score: indicatorRisks.bsi,
     value:
       bsi.class_name || "Unavailable"
   },
 
   {
     label: "Soil Erosion",
-    score: soilErosionRisk,
+    score: indicatorRisks.soilErosion,
     value:
       soilErosion.class_name || "Unavailable"
   },
 
   {
     label: "Drainage Density",
-    score: drainageDensityRisk,
+    score: indicatorRisks.drainageDensity,
     value:
       drainageDensity.class_name || "Unavailable"
   },
 
   {
     label: "Drainage Proximity",
-    score: drainageProximityRisk,
+    score: indicatorRisks.drainageProximity,
     value:
       Number.isFinite(drainageDistance)
         ? `${drainageDistance.toFixed(2)} km`
@@ -2312,7 +1383,7 @@ const riskDriverCandidates = [
 
   {
     label: "Mining Proximity",
-    score: miningRiskScore,
+    score: indicatorRisks.mineProximity,
     value:
       Number.isFinite(mineDistance)
         ? `${mineDistance.toFixed(2)} km`
