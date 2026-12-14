@@ -4,7 +4,7 @@ var aoi = ee.FeatureCollection(
 
 Map.centerObject(aoi,9);
 
-var years = [2000,2005,2009,2015,2020,2025];
+var years = [2000,2005,2010,2015,2020,2025];
 
 //Landsat mask function 
 
@@ -43,7 +43,7 @@ function getComposite(year){
   var start = ee.Date.fromYMD(year-2,1,1);
   var end   = ee.Date.fromYMD(year+2,12,31);
 
-  if(year <= 2009){
+  if(year <= 2010){
 
     return ee.ImageCollection(
       'LANDSAT/LT05/C02/T1_L2'
@@ -120,10 +120,11 @@ function addBSI(image){
 
 function extractMining(image){
 
+  // 1 = above the threshold, 0 = below it. Pixels without any clear
+  // image stay masked, so a data gap never looks like mining change.
   return image
       .select('BSI')
       .gt(0.20)
-      .selfMask()
       .rename('Mining');
 }
 
@@ -156,7 +157,7 @@ years.forEach(function(year){
   );
 
   Map.addLayer(
-    mining,
+    mining.selfMask(),
     {
       palette:['8B0000']
     },
@@ -242,7 +243,7 @@ var mining2000 = miningImages[2000];
 var mining2025 = miningImages[2025];
 
 var expansion =
-    mining2025.subtract(mining2000);
+    mining2025.subtract(mining2000).toInt8();
 
 Map.addLayer(
   expansion,
@@ -270,6 +271,9 @@ Export.image.toDrive({
 
   scale:30,
 
+  // Keeps "no data" apart from 0 = no change
+  formatOptions:{noData:-99},
+
   maxPixels:1e13
 
 });
@@ -279,10 +283,10 @@ Export.image.toDrive({
 var newMining =
     mining2025.and(
       mining2000.not()
-    );
+    ).toByte();
 
 Map.addLayer(
-  newMining,
+  newMining.selfMask(),
   {
     palette:['red']
   },
@@ -302,6 +306,8 @@ Export.image.toDrive({
   region:aoi.geometry(),
 
   scale:30,
+
+  formatOptions:{noData:255},
 
   maxPixels:1e13
 
