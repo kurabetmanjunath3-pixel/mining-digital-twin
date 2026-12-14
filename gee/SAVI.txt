@@ -1,0 +1,292 @@
+// ============================================================
+// MULTI-TEMPORAL SAVI ANALYSIS
+// LANDSAT ONLY
+// 2000–2025
+// ============================================================
+
+
+// ============================================================
+// 1. LOAD AOI
+// ============================================================
+
+var aoi = ee.FeatureCollection(
+    'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+Map.centerObject(aoi, 9);
+
+Map.addLayer(
+    aoi,
+    {color: 'yellow'},
+    'AOI Boundary'
+);
+
+
+// ============================================================
+// 2. YEARS
+// ============================================================
+
+var years = [2000, 2005, 2010, 2015, 2020, 2025];
+
+
+// ============================================================
+// 3. CLOUD MASK FUNCTIONS
+// ============================================================
+
+// LANDSAT 5 / 7
+function maskL57(image) {
+
+    var qa = image.select('QA_PIXEL');
+
+    var mask = qa.bitwiseAnd(1 << 3).eq(0)
+        .and(qa.bitwiseAnd(1 << 4).eq(0));
+
+    return image
+        .updateMask(mask)
+        .multiply(0.0000275)
+        .add(-0.2);
+}
+
+
+// LANDSAT 8 / 9
+function maskL89(image) {
+
+    var qa = image.select('QA_PIXEL');
+
+    var mask = qa.bitwiseAnd(1 << 3).eq(0)
+        .and(qa.bitwiseAnd(1 << 4).eq(0));
+
+    return image
+        .updateMask(mask)
+        .multiply(0.0000275)
+        .add(-0.2);
+}
+
+
+// ============================================================
+// 4. GET LANDSAT IMAGE
+// ============================================================
+
+function getImage(year) {
+
+    var start = ee.Date.fromYMD(year, 1, 1);
+
+    var end = ee.Date.fromYMD(year, 12, 31);
+
+    var image;
+
+    // --------------------------------------------------------
+    // LANDSAT 5
+    // --------------------------------------------------------
+
+    if (year <= 2011) {
+
+        image = ee.ImageCollection(
+            'LANDSAT/LT05/C02/T1_L2'
+        )
+        .filterBounds(aoi)
+        .filterDate(start, end)
+        .map(maskL57)
+        .median()
+        .select(
+            ['SR_B4', 'SR_B3'],
+            ['NIR', 'RED']
+        );
+    }
+
+    // --------------------------------------------------------
+    // LANDSAT 8
+    // --------------------------------------------------------
+
+    else {
+
+        image = ee.ImageCollection(
+            'LANDSAT/LC08/C02/T1_L2'
+        )
+        .filterBounds(aoi)
+        .filterDate(start, end)
+        .map(maskL89)
+        .median()
+        .select(
+            ['SR_B5', 'SR_B4'],
+            ['NIR', 'RED']
+        );
+    }
+
+    return image.clip(aoi);
+}
+
+
+// ============================================================
+// 5. CALCULATE SAVI
+// SAVI = ((NIR - RED)/(NIR + RED + 0.5)) × 1.5
+// ============================================================
+
+function calculateSAVI(image) {
+
+    var savi = image.expression(
+
+        '((NIR - RED) / (NIR + RED + 0.5)) * 1.5',
+
+        {
+            'NIR': image.select('NIR'),
+            'RED': image.select('RED')
+        }
+
+    ).rename('SAVI');
+
+    return savi;
+}
+
+
+// ============================================================
+// 6. VISUALIZATION PARAMETERS
+// ============================================================
+
+var saviVis = {
+
+    min: -1,
+
+    max: 1,
+
+    palette: [
+
+        'brown',
+        'yellow',
+        'green'
+    ]
+};
+
+
+// ============================================================
+// 7. PROCESS EACH YEAR
+// ============================================================
+
+years.forEach(function(year) {
+
+    // --------------------------------------------------------
+    // GET IMAGE
+    // --------------------------------------------------------
+
+    var image = getImage(year);
+
+    // --------------------------------------------------------
+    // CALCULATE SAVI
+    // --------------------------------------------------------
+
+    var savi = calculateSAVI(image);
+
+    // --------------------------------------------------------
+    // DISPLAY
+    // --------------------------------------------------------
+
+    Map.addLayer(
+        savi,
+        saviVis,
+        'SAVI ' + year
+    );
+
+    // --------------------------------------------------------
+    // MEAN SAVI
+    // --------------------------------------------------------
+
+    var meanSAVI = savi.reduceRegion({
+
+        reducer: ee.Reducer.mean(),
+
+        geometry: aoi.geometry(),
+
+        scale: 30,
+
+        maxPixels: 1e13,
+
+        bestEffort: true
+    });
+
+    print(
+        'Mean SAVI ' + year,
+        meanSAVI
+    );
+
+    // --------------------------------------------------------
+    // EXPORT SAVI
+    // --------------------------------------------------------
+
+    Export.image.toDrive({
+
+        image: savi,
+
+        description: 'SAVI_' + year,
+
+        folder: 'GEE_SAVI',
+
+        fileNamePrefix: 'SAVI_' + year,
+
+        region: aoi.geometry(),
+
+        scale: 30,
+
+        maxPixels: 1e13
+    });
+
+});
+
+
+// ============================================================
+// 8. SAVI CHANGE DETECTION
+// ============================================================
+
+var savi2000 = calculateSAVI(
+    getImage(2000)
+);
+
+var savi2025 = calculateSAVI(
+    getImage(2025)
+);
+
+
+// ============================================================
+// 9. SAVI DIFFERENCE
+// ============================================================
+
+var saviChange = savi2025.subtract(savi2000);
+
+
+// ============================================================
+// 10. VISUALIZE CHANGE
+// ============================================================
+
+Map.addLayer(
+
+    saviChange,
+
+    {
+        min: -0.5,
+        max: 0.5,
+        palette: ['red', 'white', 'green']
+    },
+
+    'SAVI Change 2000-2025'
+);
+
+
+// ============================================================
+// 11. EXPORT CHANGE MAP
+// ============================================================
+
+Export.image.toDrive({
+
+    image: saviChange,
+
+    description: 'SAVI_Change_2000_2025',
+
+    folder: 'GEE_SAVI',
+
+    fileNamePrefix: 'SAVI_Change_2000_2025',
+
+    region: aoi.geometry(),
+
+    scale: 30,
+
+    maxPixels: 1e13
+});

@@ -1,0 +1,146 @@
+//---------------------------------------------------------------------
+// AOI
+//---------------------------------------------------------------------
+
+var aoi = ee.FeatureCollection(table);
+
+Map.centerObject(aoi, 9);
+//---------------------------------------------------------------------
+// DATE
+//---------------------------------------------------------------------
+
+var start = '2020-12-01';
+var end   = '2020-12-31';
+//=====================================================================
+// 5. LULC - 10%
+//=====================================================================
+
+var dw = ee.ImageCollection('GOOGLE/DYNAMICWORLD/V1')
+  .filterBounds(aoi)
+  .filterDate(start,end)
+  .select('label')
+  .mode()
+  .clip(aoi);
+  
+  
+  //---------------------------------------------------------------------
+// VISUALIZATION
+//---------------------------------------------------------------------
+
+var lulcVis = {
+  min: 0,
+  max: 9,
+  palette: [
+    '#419BDF', // 0 Water
+    '#397D49', // 1 Trees
+    '#88B053', // 2 Grass
+    '#7A87C6', // 3 Flooded Vegetation
+    '#E49635', // 4 Crops
+    '#DFC35A', // 5 Shrub & Scrub
+    '#C4281B', // 6 Built Area
+    '#A59B8F', // 7 Bare Ground
+    '#B39FE1', // 8 Snow & Ice
+    '#FFFFFF'  // 9 Clouds
+  ]
+};
+
+Map.addLayer(
+  dw,
+  lulcVis,
+  'LULC 2015'
+);
+
+Map.addLayer(
+  aoi,
+  {color:'yellow'},
+  'AOI'
+);
+
+// =====================================================
+// LEGEND
+// =====================================================
+
+var legend = ui.Panel({
+  style: {
+    position: 'bottom-left',
+    padding: '8px 15px'
+  }
+});
+
+var legendTitle = ui.Label({
+  value: 'LULC Legend',
+  style: {
+    fontWeight: 'bold',
+    fontSize: '16px'
+  }
+});
+
+legend.add(legendTitle);
+
+// Classes
+var names = [
+  'Water',
+  'Trees',
+  'Grass',
+  'Flooded Vegetation',
+  'Crops',
+  'Shrub & Scrub',
+  'Built Area',
+  'Bare Ground',
+  'Snow & Ice',
+  'Clouds'
+];
+
+// Colors
+var colors = [
+  '#419BDF',
+  '#397D49',
+  '#88B053',
+  '#7A87C6',
+  '#E49635',
+  '#DFC35A',
+  '#C4281B',
+  '#A59B8F',
+  '#B39FE1',
+  '#FFFFFF'
+];
+
+// Create legend entries
+for (var i = 0; i < names.length; i++) {
+
+  var colorBox = ui.Label({
+    style: {
+      backgroundColor: colors[i],
+      padding: '8px',
+      margin: '0 0 4px 0'
+    }
+  });
+
+  var description = ui.Label({
+    value: names[i],
+    style: {margin: '0 0 4px 6px'}
+  });
+
+  legend.add(
+    ui.Panel(
+      [colorBox, description],
+      ui.Panel.Layout.Flow('horizontal')
+    )
+  );
+}
+
+// Add legend to map
+Map.add(legend);
+
+  //====================================================
+// LULC (Dynamic World, 10 m)
+//====================================================
+
+Export.image.toDrive({
+  image: dw,
+  description: 'LULC_2015',
+  folder: 'lulc_ex',
+  region: aoi.geometry(),
+  scale: 10,
+  maxPixels: 1e13
+});

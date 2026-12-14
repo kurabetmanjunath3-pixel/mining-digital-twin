@@ -1,0 +1,72 @@
+//=============================================================
+// P FACTOR (Support Practice Factor)
+// Ballari–Vijayanagara
+// RUSLE
+//=============================================================
+
+// AOI
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+Map.centerObject(aoi, 9);
+
+//-------------------------------------------------------------
+// P FACTOR
+//-------------------------------------------------------------
+
+// P = 1 (No conservation practices assumed)
+var P = ee.Image.constant(1)
+    .rename('P_Factor')
+    .clip(aoi);
+
+//-------------------------------------------------------------
+// Visualization
+//-------------------------------------------------------------
+
+Map.addLayer(
+P,
+{
+min: 0,
+max: 1,
+palette: ['FFFFFF', '006400']
+},
+'P Factor'
+);
+
+//-------------------------------------------------------------
+// Statistics
+//-------------------------------------------------------------
+
+var stats = P.reduceRegion({
+  reducer: ee.Reducer.mean(),
+  geometry: aoi.geometry(),
+  scale: 30,
+  maxPixels: 1e13
+});
+
+print('P Factor', stats);
+
+//-------------------------------------------------------------
+// Export
+//-------------------------------------------------------------
+
+Export.image.toDrive({
+
+  image: P,
+
+  description: 'P_Factor',
+
+  folder: 'RUSLE',
+
+  fileNamePrefix: 'P_Factor',
+
+  region: aoi.geometry(),
+
+  scale: 30,
+
+  crs: 'EPSG:4326',
+
+  maxPixels: 1e13
+
+});

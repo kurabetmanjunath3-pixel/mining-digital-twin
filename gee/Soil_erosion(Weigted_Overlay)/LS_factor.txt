@@ -1,0 +1,119 @@
+//==========================================================
+// LS FACTOR (Slope Length & Steepness)
+// Ballari–Vijayanagara
+// SRTM DEM (30 m)
+//==========================================================
+
+// AOI
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+Map.centerObject(aoi,9);
+
+//==========================================================
+// DEM
+//==========================================================
+
+var dem = ee.Image('USGS/SRTMGL1_003')
+            .clip(aoi);
+
+//==========================================================
+// SLOPE
+//==========================================================
+
+var slope = ee.Terrain.slope(dem);
+
+//==========================================================
+// FLOW ACCUMULATION
+//==========================================================
+
+// MERIT Hydro provides upstream contributing area
+var flowAcc = ee.Image("MERIT/Hydro/v1_0_1")
+                .select('upa')
+                .clip(aoi);
+
+// Convert km² to approximate number of 30 m pixels
+flowAcc = flowAcc.multiply(1000000).divide(30 * 30);
+
+//==========================================================
+// LS FACTOR
+//==========================================================
+
+var slopeRad = slope.multiply(Math.PI).divide(180);
+
+var LS = flowAcc.expression(
+
+'pow((FA*30/22.13),0.4) * pow((sin(S)/0.0896),1.3)',
+
+{
+'FA':flowAcc,
+'S':slopeRad
+}
+
+).rename('LS');
+
+//==========================================================
+// DISPLAY
+//==========================================================
+
+Map.addLayer(
+dem,
+{
+min:300,
+max:1000,
+palette:['white','brown']
+},
+'DEM'
+);
+
+Map.addLayer(
+slope,
+{
+min:0,
+max:45,
+palette:['green','yellow','red']
+},
+'Slope'
+);
+
+Map.addLayer(
+LS,
+{
+min:0,
+max:20,
+palette:[
+'white',
+'cyan',
+'green',
+'yellow',
+'orange',
+'red'
+]
+},
+'LS Factor'
+);
+
+//==========================================================
+// EXPORT
+//==========================================================
+
+Export.image.toDrive({
+
+image:LS,
+
+description:'LS_Factor',
+
+folder:'Soil_Erosion',
+
+fileNamePrefix:'LS_Factor',
+
+region:aoi.geometry(),
+
+scale:30,
+
+crs:'EPSG:4326',
+
+maxPixels:1e13
+
+});

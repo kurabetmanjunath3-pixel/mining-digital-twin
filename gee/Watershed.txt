@@ -1,0 +1,47 @@
+// =====================================================
+// DRAINAGE NETWORK USING HYDRORIVERS
+// =====================================================
+
+// AOI
+//var aoi = ee.FeatureCollection(
+//'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+//);
+var aoi = ee.Geometry.Rectangle([76.2, 16.5, 77.4, 17.4]);
+
+Map.centerObject(aoi,9);
+
+var RoI = ee.FeatureCollection(aoi)
+
+
+// HydroRIVERS dataset
+var rivers = ee.FeatureCollection(
+'WWF/HydroSHEDS/v1/FreeFlowingRivers'
+);
+
+// Clip to AOI
+var drainage = rivers.filterBounds(aoi);
+
+// Display
+Map.addLayer(
+drainage,
+{
+color:'0000FF'
+},
+'Drainage Network'
+);
+
+Map.addLayer(
+aoi,
+{
+color:'yellow'
+},
+'AOI'
+);
+
+// Export
+Export.table.toDrive({
+collection: RoI,
+description:'AOI',
+folder:'Water_Analysis',
+fileFormat:'SHP'
+});

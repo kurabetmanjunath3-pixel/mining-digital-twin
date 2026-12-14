@@ -1,0 +1,303 @@
+//=============================================================
+// LAND SURFACE TEMPERATURE (LST)
+// BALLARI–VIJAYANAGARA
+// 2000–2025
+// LANDSAT COLLECTION 2 LEVEL-2
+//=============================================================
+
+//-------------------------------------------------------------
+// AOI
+//-------------------------------------------------------------
+
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+Map.centerObject(aoi,9);
+
+Map.addLayer(aoi,{color:'yellow'},'AOI');
+
+//-------------------------------------------------------------
+// YEARS
+//-------------------------------------------------------------
+
+var years=[2000,2005,2010,2015,2020,2025];
+
+//-------------------------------------------------------------
+// CLOUD MASK
+//-------------------------------------------------------------
+
+function maskLandsat(image){
+
+  var qa = image.select('QA_PIXEL');
+
+  var mask = qa.bitwiseAnd(1<<1).eq(0) // Dilated Cloud
+      .and(qa.bitwiseAnd(1<<3).eq(0))  // Cloud
+      .and(qa.bitwiseAnd(1<<4).eq(0))  // Cloud Shadow
+      .and(qa.bitwiseAnd(1<<5).eq(0)); // Snow
+
+  return image.updateMask(mask);
+}
+
+//-------------------------------------------------------------
+// GET LST (CORRECTED)
+//-------------------------------------------------------------
+
+function getLST(year){
+
+  var start;
+  var end;
+  var collection;
+
+  // ----------------------------------------------------------
+  // Date Range
+  // ----------------------------------------------------------
+
+  if(year == 2025){
+    start = ee.Date('2024-01-01');
+    end   = ee.Date('2025-12-31');
+  }else{
+    start = ee.Date.fromYMD(year-1,1,1);
+    end   = ee.Date.fromYMD(year+1,12,31);
+  }
+
+  // ==========================================================
+  // 2000–2011
+  // Landsat 5 + Landsat 7
+  // ==========================================================
+
+  if(year <= 2011){
+
+    var l5 = ee.ImageCollection('LANDSAT/LT05/C02/T1_L2')
+      .filterBounds(aoi)
+      .filterDate(start,end)
+      .map(maskLandsat);
+
+    var l7 = ee.ImageCollection('LANDSAT/LE07/C02/T1_L2')
+      .filterBounds(aoi)
+      .filterDate(start,end)
+      .map(maskLandsat);
+
+    collection = l5.merge(l7);
+
+    return collection
+      .median()
+      .select('ST_B6')
+      .multiply(0.00341802)
+      .add(149.0)
+      .subtract(273.15)
+      .rename('LST')
+      .clip(aoi);
+  }
+
+  // ==========================================================
+  // 2012–2021
+  // Landsat 8
+  // ==========================================================
+
+  else if(year <= 2021){
+
+    collection = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+      .filterBounds(aoi)
+      .filterDate(start,end)
+      .map(maskLandsat);
+
+    return collection
+      .median()
+      .select('ST_B10')
+      .multiply(0.00341802)
+      .add(149.0)
+      .subtract(273.15)
+      .rename('LST')
+      .clip(aoi);
+  }
+
+  // ==========================================================
+  // 2022–2025
+  // Landsat 8 + Landsat 9
+  // ==========================================================
+
+  else{
+
+    var l8 = ee.ImageCollection('LANDSAT/LC08/C02/T1_L2')
+      .filterBounds(aoi)
+      .filterDate(start,end)
+      .map(maskLandsat);
+
+    var l9 = ee.ImageCollection('LANDSAT/LC09/C02/T1_L2')
+      .filterBounds(aoi)
+      .filterDate(start,end)
+      .map(maskLandsat);
+
+    collection = l8.merge(l9);
+
+    return collection
+      .median()
+      .select('ST_B10')
+      .multiply(0.00341802)
+      .add(149.0)
+      .subtract(273.15)
+      .rename('LST')
+      .clip(aoi);
+  }
+}
+
+//-------------------------------------------------------------
+// VISUALIZATION
+//-------------------------------------------------------------
+
+var vis={
+
+min:20,
+
+max:50,
+
+palette:[
+'040274',
+'2c7bb6',
+'00a6ca',
+'00ccbc',
+'90eb9d',
+'ffff8c',
+'f9d057',
+'f29e2e',
+'e76818',
+'d7191c'
+]
+
+};
+
+//-------------------------------------------------------------
+// STATISTICS
+//-------------------------------------------------------------
+
+var stats=[];
+
+//-------------------------------------------------------------
+// PROCESS
+//-------------------------------------------------------------
+
+years.forEach(function(year){
+
+var lst=getLST(year);
+
+Map.addLayer(
+lst,
+vis,
+'LST '+year
+);
+
+var stat=lst.reduceRegion({
+
+reducer:ee.Reducer.mean()
+.combine({
+reducer2:ee.Reducer.min(),
+sharedInputs:true
+})
+.combine({
+reducer2:ee.Reducer.max(),
+sharedInputs:true
+}),
+
+geometry:aoi,
+
+scale:30,
+
+bestEffort:true,
+
+maxPixels:1e13,
+
+tileScale:4
+
+});
+
+print('LST '+year,stat);
+
+stats.push(
+ee.Feature(null,{
+Year:year,
+Mean_LST:stat.get('LST_mean'),
+Min_LST:stat.get('LST_min'),
+Max_LST:stat.get('LST_max')
+})
+);
+
+Export.image.toDrive({
+
+image:lst,
+
+description:'LST_'+year,
+
+folder:'LST',
+
+fileNamePrefix:'LST_'+year,
+
+region:aoi.geometry(),
+
+scale:30,
+
+maxPixels:1e13
+
+});
+
+});
+
+//-------------------------------------------------------------
+// EXPORT CSV
+//-------------------------------------------------------------
+
+Export.table.toDrive({
+
+collection:ee.FeatureCollection(stats),
+
+description:'LST_Statistics',
+
+folder:'LST',
+
+fileNamePrefix:'LST_Statistics_2000_2025',
+
+fileFormat:'CSV'
+
+});
+
+//-------------------------------------------------------------
+// LST CHANGE
+//-------------------------------------------------------------
+
+var lst2000=getLST(2000);
+
+var lst2025=getLST(2025);
+
+var change=lst2025.subtract(lst2000);
+
+Map.addLayer(
+change,
+{
+min:-5,
+max:5,
+palette:['blue','white','red']
+},
+'LST Change 2000-2025'
+);
+
+//-------------------------------------------------------------
+// EXPORT CHANGE
+//-------------------------------------------------------------
+
+Export.image.toDrive({
+
+image:change,
+
+description:'LST_Change_2000_2025',
+
+folder:'LST',
+
+fileNamePrefix:'LST_Change_2000_2025',
+
+region:aoi.geometry(),
+
+scale:30,
+
+maxPixels:1e13
+
+});

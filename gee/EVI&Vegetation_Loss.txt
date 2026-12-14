@@ -1,0 +1,678 @@
+// ============================================================================
+// MULTI-TEMPORAL EVI ANALYSIS
+// BALLARI–VIJAYANAGARA MINING REGION
+// KARNATAKA, INDIA
+// ============================================================================
+// PURPOSE:
+// Vegetation degradation monitoring
+// Mining environmental impact assessment
+// Digital Twin environmental analysis
+// ============================================================================
+
+
+
+// ============================================================================
+// 1. STUDY AREA (AOI)
+// ============================================================================
+
+// Option 1: Use uploaded asset
+
+var aoi = ee.FeatureCollection(
+    'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+
+// Option 2: Manual AOI Rectangle
+// Uncomment if needed
+
+/*
+var aoi = ee.Geometry.Rectangle([
+    75.8, 14.7,
+    77.6, 15.9
+]);
+*/
+
+Map.centerObject(aoi, 9);
+
+Map.setOptions('SATELLITE');
+
+
+// ============================================================================
+// 2. YEARS FOR ANALYSIS
+// ============================================================================
+
+var years = [2000, 2005, 2010, 2015, 2020, 2025];
+
+
+// ============================================================================
+// 3. VISUALIZATION PARAMETERS
+// ============================================================================
+
+var eviVis = {
+
+    min: -0.2,
+
+    max: 1,
+
+    palette: [
+
+        '#8c510a',   // brown
+        '#d8b365',   // yellow
+        '#a6d96a',   // light green
+        '#1a9850'    // dark green
+    ]
+};
+
+
+// ============================================================================
+// 4. SENTINEL-2 CLOUD MASK
+// ============================================================================
+
+function maskS2(image) {
+
+    var scl = image.select('SCL');
+
+    var mask = scl.neq(3)
+        .and(scl.neq(8))
+        .and(scl.neq(9))
+        .and(scl.neq(10))
+        .and(scl.neq(11));
+
+    return image
+        .updateMask(mask)
+        .divide(10000)
+        .copyProperties(image, ['system:time_start']);
+}
+
+
+// ============================================================================
+// 5. GET EVI IMAGE
+// ============================================================================
+
+function getEVI(year) {
+
+    var start = ee.Date.fromYMD(year, 1, 1);
+
+    var end = ee.Date.fromYMD(year, 12, 31);
+
+
+    // =====================================================================
+    // MODIS EVI (2000–2014)
+    // =====================================================================
+
+    if (year < 2015) {
+
+        var modis = ee.ImageCollection(
+            'MODIS/061/MOD13Q1'
+        )
+        .filterBounds(aoi)
+        .filterDate(start, end)
+        .select('EVI')
+        .median()
+        .multiply(0.0001)
+        .rename('EVI')
+        .clip(aoi);
+
+        return modis;
+    }
+
+
+    // =====================================================================
+    // SENTINEL-2 EVI (2015–2025)
+    // =====================================================================
+
+    else {
+
+        var s2 = ee.ImageCollection(
+            'COPERNICUS/S2_SR_HARMONIZED'
+        )
+        .filterBounds(aoi)
+        .filterDate(start, end)
+        .filter(
+            ee.Filter.lt(
+                'CLOUDY_PIXEL_PERCENTAGE',
+                20
+            )
+        )
+        .map(maskS2)
+        .median()
+        .clip(aoi);
+
+
+        // ---------------------------------------------------------------
+        // MANUAL EVI CALCULATION
+        // ---------------------------------------------------------------
+
+        var evi = s2.expression(
+
+            '2.5 * ((NIR - RED) / (NIR + 6 * RED - 7.5 * BLUE + 1))',
+
+            {
+                'NIR': s2.select('B8'),
+                'RED': s2.select('B4'),
+                'BLUE': s2.select('B2')
+            }
+
+        ).rename('EVI');
+
+        return evi;
+    }
+}
+
+
+// ============================================================================
+// 6. STORE STATISTICS
+// ============================================================================
+
+var statsList = [];
+
+var eviImages = {};
+
+
+// ============================================================================
+// 7. PROCESS EACH YEAR
+// ============================================================================
+
+years.forEach(function(year) {
+
+    // ---------------------------------------------------------------------
+    // GET EVI IMAGE
+    // ---------------------------------------------------------------------
+
+    var evi = getEVI(year);
+
+    eviImages[year] = evi;
+
+
+    // ---------------------------------------------------------------------
+    // ADD TO MAP
+    // ---------------------------------------------------------------------
+
+    Map.addLayer(
+
+        evi,
+
+        eviVis,
+
+        'EVI ' + year
+    );
+
+
+    // ---------------------------------------------------------------------
+    // CALCULATE STATISTICS
+    // ---------------------------------------------------------------------
+
+    var stats = evi.reduceRegion({
+
+        reducer: ee.Reducer.mean()
+            .combine({
+                reducer2: ee.Reducer.min(),
+                sharedInputs: true
+            })
+            .combine({
+                reducer2: ee.Reducer.max(),
+                sharedInputs: true
+            }),
+
+        geometry: aoi.geometry(),
+
+        scale: 250,
+
+        bestEffort: true,
+
+        maxPixels: 1e13
+    });
+
+
+    // ---------------------------------------------------------------------
+    // STORE STATISTICS
+    // ---------------------------------------------------------------------
+
+    var feature = ee.Feature(null, {
+
+        'Year': year,
+
+        'Mean_EVI': stats.get('EVI_mean'),
+
+        'Min_EVI': stats.get('EVI_min'),
+
+        'Max_EVI': stats.get('EVI_max')
+    });
+
+    statsList.push(feature);
+
+
+    // ---------------------------------------------------------------------
+    // PRINT STATISTICS
+    // ---------------------------------------------------------------------
+
+    print(
+        'EVI Statistics ' + year,
+        stats
+    );
+
+
+    // ---------------------------------------------------------------------
+    // EXPORT EVI
+    // ---------------------------------------------------------------------
+
+    Export.image.toDrive({
+
+        image: evi,
+
+        description: 'EVI_' + year,
+
+        folder: 'GEE_EVI',
+
+        fileNamePrefix: 'EVI_' + year,
+
+        region: aoi.geometry(),
+
+        scale: year < 2015 ? 250 : 10,
+
+        maxPixels: 1e13
+    });
+
+});
+
+
+// ============================================================================
+// 8. CREATE STATISTICS TABLE
+// ============================================================================
+
+var statsFC = ee.FeatureCollection(statsList);
+
+print(
+    'EVI Statistics Table',
+    statsFC
+);
+
+
+// ============================================================================
+// 9. EXPORT CSV
+// ============================================================================
+
+Export.table.toDrive({
+
+    collection: statsFC,
+
+    description: 'EVI_Statistics_Table',
+
+    folder: 'GEE_EVI',
+
+    fileNamePrefix: 'EVI_Statistics_2000_2025',
+
+    fileFormat: 'CSV'
+});
+
+
+// ============================================================================
+// 10. EVI CHANGE DETECTION
+// ============================================================================
+
+var evi2000 = eviImages[2000];
+
+var evi2025 = eviImages[2025];
+
+
+// ============================================================================
+// 11. CHANGE ANALYSIS
+// ============================================================================
+
+var eviChange = evi2025.subtract(evi2000);
+
+
+// ============================================================================
+// 12. VISUALIZE CHANGE
+// ============================================================================
+
+Map.addLayer(
+
+    eviChange,
+
+    {
+        min: -0.5,
+        max: 0.5,
+        palette: [
+
+            'red',
+            'white',
+            'green'
+        ]
+    },
+
+    'EVI Change 2000-2025'
+);
+
+
+// ============================================================================
+// 13. VEGETATION DEGRADATION ANALYSIS
+// ============================================================================
+
+// Negative values indicate degradation
+
+var degradation = eviChange.lt(-0.1).selfMask();
+
+Map.addLayer(
+
+    degradation,
+
+    {
+        palette: ['red']
+    },
+
+    'Vegetation Degradation'
+);
+
+
+// ============================================================================
+// 14. EXPORT CHANGE MAP
+// ============================================================================
+
+Export.image.toDrive({
+
+    image: eviChange,
+
+    description: 'EVI_Change_2000_2025',
+
+    folder: 'GEE_EVI',
+
+    fileNamePrefix: 'EVI_Change_2000_2025',
+
+    region: aoi.geometry(),
+
+    scale: 30,
+
+    maxPixels: 1e13
+});
+
+
+// ============================================================================
+// 15. TIME SERIES CHART
+// ============================================================================
+
+var chart = ui.Chart.feature.byFeature({
+
+    features: statsFC,
+
+    xProperty: 'Year',
+
+    yProperties: ['Mean_EVI']
+
+})
+
+.setChartType('LineChart')
+
+.setOptions({
+
+    title: 'Mean EVI Trend (2000–2025)',
+
+    hAxis: {
+
+        title: 'Year'
+    },
+
+    vAxis: {
+
+        title: 'Mean EVI'
+    },
+
+    lineWidth: 3,
+
+    pointSize: 6,
+
+    series: {
+
+        0: {
+            color: 'green'
+        }
+    }
+});
+
+print(chart);
+
+
+// ============================================================================
+// 16. MAP LEGEND
+// ============================================================================
+
+var legend = ui.Panel({
+
+    style: {
+
+        position: 'bottom-left',
+
+        padding: '8px 15px'
+    }
+});
+
+
+var legendTitle = ui.Label({
+
+    value: 'EVI Legend',
+
+    style: {
+
+        fontWeight: 'bold',
+
+        fontSize: '14px'
+    }
+});
+
+legend.add(legendTitle);
+
+
+function addLegend(color, name) {
+
+    var row = ui.Panel({
+
+        layout: ui.Panel.Layout.Flow('horizontal')
+    });
+
+    var colorBox = ui.Label({
+
+        style: {
+
+            backgroundColor: color,
+
+            padding: '8px',
+
+            margin: '0 0 4px 0'
+        }
+    });
+
+    var label = ui.Label({
+
+        value: name,
+
+        style: {
+
+            margin: '0 0 4px 6px'
+        }
+    });
+
+    row.add(colorBox);
+
+    row.add(label);
+
+    legend.add(row);
+}
+
+
+addLegend('#8c510a', 'Very Low Vegetation');
+
+addLegend('#d8b365', 'Low Vegetation');
+
+addLegend('#a6d96a', 'Moderate Vegetation');
+
+addLegend('#1a9850', 'Dense Vegetation');
+
+Map.add(legend);
+
+
+// ============================================================================
+// 17. MINING IMPACT INTERPRETATION
+// ============================================================================
+
+print('--------------------------------------------------');
+
+print('MINING IMPACT INTERPRETATION');
+
+print('--------------------------------------------------');
+
+print(
+    'Low EVI values indicate mining disturbance, barren land, and vegetation degradation.'
+);
+
+print(
+    'High EVI values indicate dense vegetation and healthy ecosystem conditions.'
+);
+
+print(
+    'Negative EVI change from 2000–2025 indicates ecological stress due to mining expansion.'
+);
+
+print(
+    'Vegetation degradation zones represent potential mining impact areas.'
+);
+
+
+// ============================================================================
+// 18. AOI BOUNDARY
+// ============================================================================
+
+Map.addLayer(
+
+    aoi,
+
+    {
+        color: 'yellow'
+    },
+
+    'AOI Boundary'
+);
+// ============================================================
+// EXPORT VEGETATION DEGRADATION LAYER
+// 2000 vs 2025 EVI DIFFERENCE
+// ============================================================
+
+
+// ============================================================
+// VEGETATION DEGRADATION
+// ============================================================
+
+// Negative values = vegetation loss
+// Positive values = vegetation gain
+
+var degradation = evi2025.subtract(evi2000)
+    .rename('Vegetation_Degradation');
+
+
+// ============================================================
+// VISUALIZATION
+// ============================================================
+
+Map.addLayer(
+    degradation,
+    {
+        min: -0.5,
+        max: 0.5,
+        palette: [
+            '8B0000', // Severe degradation
+            'FF0000', // Degradation
+            'FFFF00', // Neutral
+            '90EE90', // Improvement
+            '006400'  // Dense vegetation gain
+        ]
+    },
+    'Vegetation Degradation 2000-2025'
+);
+
+
+// ============================================================
+// EXPORT VEGETATION DEGRADATION
+// ============================================================
+
+Export.image.toDrive({
+
+    image: degradation,
+
+    description: 'Vegetation_Degradation_2000_2025',
+
+    folder: 'GEE_EVI_Output',
+
+    fileNamePrefix: 'Vegetation_Degradation_2000_2025',
+
+    region: aoi.geometry(),
+
+    scale: 30,
+
+    maxPixels: 1e13
+});
+
+
+// ============================================================
+// VEGETATION LOSS MASK
+// ============================================================
+
+// Threshold:
+// degradation < -0.1
+
+var vegetationLoss = degradation.lt(-0.1).selfMask();
+
+Map.addLayer(
+    vegetationLoss,
+    {
+        palette: ['red']
+    },
+    'Vegetation Loss Zones'
+);
+
+
+// ============================================================
+// EXPORT VEGETATION LOSS ZONES
+// ============================================================
+
+Export.image.toDrive({
+
+    image: vegetationLoss,
+
+    description: 'Vegetation_Loss_Zones',
+
+    folder: 'GEE_EVI_Output',
+
+    fileNamePrefix: 'Vegetation_Loss_Zones_2000_2025',
+
+    region: aoi.geometry(),
+
+    scale: 30,
+
+    maxPixels: 1e13
+});
+
+
+// ============================================================
+// AREA OF VEGETATION LOSS
+// ============================================================
+
+var lossArea = vegetationLoss
+    .multiply(ee.Image.pixelArea())
+    .divide(10000);
+
+var lossStats = lossArea.reduceRegion({
+
+    reducer: ee.Reducer.sum(),
+
+    geometry: aoi.geometry(),
+
+    scale: 30,
+
+    maxPixels: 1e13,
+
+    bestEffort: true
+});
+
+print(
+    'Vegetation Loss Area (ha)',
+    lossStats
+);

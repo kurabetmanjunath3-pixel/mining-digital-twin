@@ -1,0 +1,69 @@
+//============================================================
+// R-FACTOR (Rainfall Erosivity)
+// CHIRPS Annual Rainfall
+//============================================================
+
+// AOI
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+Map.centerObject(aoi,9);
+
+// Year
+var year = 2025;
+
+// Annual rainfall
+var rainfall = ee.ImageCollection('UCSB-CHG/CHIRPS/DAILY')
+.filterDate(year + '-01-01', year + '-12-31')
+.filterBounds(aoi)
+.sum()
+.clip(aoi);
+
+// Rainfall erosivity
+var R = rainfall.multiply(0.5).rename('R_factor');
+
+// Display
+Map.addLayer(rainfall,
+{
+min:300,
+max:1200,
+palette:['yellow','green','blue']
+},
+'Annual Rainfall');
+
+Map.addLayer(R,
+{
+min:150,
+max:600,
+palette:['white','orange','red']
+},
+'R Factor');
+
+// Statistics
+print('Annual Rainfall (mm)',
+rainfall.reduceRegion({
+reducer:ee.Reducer.mean(),
+geometry:aoi,
+scale:5000,
+maxPixels:1e13
+}));
+
+print('R Factor',
+R.reduceRegion({
+reducer:ee.Reducer.mean(),
+geometry:aoi,
+scale:5000,
+maxPixels:1e13
+}));
+
+// Export
+Export.image.toDrive({
+image:R,
+description:'R_Factor_2025',
+folder:'RUSLE',
+fileNamePrefix:'R_Factor_2025',
+region:aoi.geometry(),
+scale:5000,
+maxPixels:1e13
+});

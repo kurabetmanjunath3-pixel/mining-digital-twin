@@ -1,0 +1,135 @@
+var aoi = ee.FeatureCollection(
+'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
+);
+
+var built2020 = ee.Image(
+'JRC/GHSL/P2023A/GHS_BUILT_S/2020'
+);
+
+print(built2020.bandNames());
+
+// Select first band
+var built = built2020.select(0).clip(aoi);
+
+Map.centerObject(aoi,9);
+
+Map.addLayer(
+built,
+{
+min:0,
+max:100,
+palette:[
+'ffffff',
+'ffff00',
+'ff9900',
+'ff0000'
+]
+},
+'Built-up 2020'
+);
+
+var years = [
+'2000',
+'2005',
+'2010',
+'2015',
+'2020'
+];
+
+years.forEach(function(year){
+
+var built = ee.Image(
+'JRC/GHSL/P2023A/GHS_BUILT_S/' + year
+)
+.select(0)
+.clip(aoi);
+
+Map.addLayer(
+built,
+{
+min:0,
+max:100,
+palette:[
+'ffffff',
+'ffff00',
+'ff9900',
+'ff0000'
+]
+},
+'Built-up '+year,
+false
+);
+
+var settlement = built.gt(20).selfMask();
+
+Map.addLayer(
+settlement,
+{
+palette:['red']
+},
+'Settlement '+year,
+false
+);
+
+Export.image.toDrive({
+image:settlement,
+description:'Settlement_'+year,
+folder:'GHSL_Settlement',
+fileNamePrefix:'Settlement_'+year,
+region:aoi.geometry(),
+scale:100,
+maxPixels:1e13
+});
+
+});
+
+var built2000 = ee.Image(
+'JRC/GHSL/P2023A/GHS_BUILT_S/2000'
+)
+.select(0)
+.gt(20)
+.clip(aoi);
+
+var built2020 = ee.Image(
+'JRC/GHSL/P2023A/GHS_BUILT_S/2020'
+)
+.select(0)
+.gt(20)
+.clip(aoi);
+
+var expansion = built2020.subtract(built2000);
+
+Map.addLayer(
+expansion,
+{
+min:-1,
+max:1,
+palette:[
+'blue',
+'white',
+'red'
+]
+},
+'Settlement Expansion'
+);
+// ============================================================
+// EXPORT SETTLEMENT EXPANSION MAP
+// ============================================================
+
+Export.image.toDrive({
+
+    image: expansion,
+
+    description: 'Settlement_Expansion_2000_2020',
+
+    folder: 'GHSL_Settlement',
+
+    fileNamePrefix: 'Settlement_Expansion_2000_2020',
+
+    region: aoi.geometry(),
+
+    scale: 100,
+
+    maxPixels: 1e13
+
+});
