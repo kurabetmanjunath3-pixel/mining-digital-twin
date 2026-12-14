@@ -373,6 +373,28 @@ function riskLevelFromScore(score) {
 }
 
 
+// ======================================================
+// STUDY AREA CHECK
+// With no mapped raster value at the point there is nothing
+// to base a risk on, so distance to mines/drainage alone
+// must not produce a score
+// ======================================================
+
+const NO_MAPPED_DATA_LABEL =
+  "Outside study area / no data";
+
+
+function hasMappedData(spatialSample) {
+
+  return Object.values(
+    spatialSample?.rasters || {}
+  ).some(
+    (raster) =>
+      raster?.available
+  );
+}
+
+
 function averageValidScores(values) {
 
   const valid =
@@ -487,6 +509,9 @@ function calculateHistoricalGisRisk(
 
   const rasters =
     spatialSample?.rasters || {};
+
+  const mapped =
+    hasMappedData(spatialSample);
 
   const ndvi =
     rasters.ndvi || {};
@@ -703,6 +728,7 @@ function calculateHistoricalGisRisk(
   let drainageProximityRisk = null;
 
   if (
+    mapped &&
     Number.isFinite(
       drainageDistance
     )
@@ -747,6 +773,7 @@ function calculateHistoricalGisRisk(
   let miningRiskScore = null;
 
   if (
+    mapped &&
     Number.isFinite(
       mineDistance
     )
@@ -857,7 +884,9 @@ function calculateHistoricalGisRisk(
       : null,
 
   label:
-    risk.label,
+    mapped
+      ? risk.label
+      : "No data",
 
   level:
     risk.level,
@@ -918,6 +947,14 @@ const drainageOrder =
 
   const rasters =
   spatialSample?.rasters || {};
+
+const mapped =
+  hasMappedData(spatialSample);
+
+// Sample loaded, but nothing is mapped here
+const outsideStudyArea =
+  Boolean(spatialSample) &&
+  !mapped;
 
 const lst =
   rasters.lst || {};
@@ -1247,6 +1284,7 @@ let drainageProximityRisk =
   null;
 
 if (
+  mapped &&
   Number.isFinite(
     drainageDistance
   )
@@ -1303,6 +1341,7 @@ let miningRiskScore =
   null;
 
 if (
+  mapped &&
   Number.isFinite(
     mineDistance
   )
@@ -2178,7 +2217,20 @@ if (
 // NO HIGH-RISK DOMAIN
 // ------------------------------------------------------
 
-if (actionGuidance.length === 0) {
+if (outsideStudyArea) {
+
+  actionGuidance.push({
+    domain: "General",
+    priority: "No data",
+
+    action:
+      "Select a location inside the study area.",
+
+    detail:
+      "No mapped GIS data is available at this point, so no risk is calculated."
+  });
+
+} else if (actionGuidance.length === 0) {
 
   actionGuidance.push({
     domain: "General",
@@ -2312,7 +2364,9 @@ const keyRiskDrivers =
 
   overallRisk: {
     label:
-      overallRisk.label,
+      outsideStudyArea
+        ? NO_MAPPED_DATA_LABEL
+        : overallRisk.label,
 
     level:
       overallRisk.level,
@@ -5071,6 +5125,22 @@ const managementInterpretation = (() => {
     priority = "Low";
   }
 
+  if (
+    situationAssessment.overallRisk &&
+    !Number.isFinite(riskPercent)
+  ) {
+    return {
+      priority: "Routine",
+
+      text:
+        "GIS environmental risk is not calculated because no mapped GIS data is available for this location.",
+
+      recommendation:
+        "Check that the location is inside the study area, then refresh."
+    };
+  }
+
+
   return {
     priority,
 
@@ -6585,7 +6655,9 @@ hotspotDisplayFilter={
 
   <strong>
 
-    {scenarioAssessment.differencePercent > 2
+    {scenarioAssessment.percent == null
+      ? situationAssessment?.overallRisk?.label
+      : scenarioAssessment.differencePercent > 2
       ? "Environmental risk increases"
       : scenarioAssessment.differencePercent < -2
         ? "Environmental risk decreases"
@@ -6596,7 +6668,9 @@ hotspotDisplayFilter={
 
   <p>
 
-    {scenarioAssessment.differencePercent > 2
+    {scenarioAssessment.percent == null
+      ? "No mapped GIS data is available at this location, so a scenario cannot be calculated."
+      : scenarioAssessment.differencePercent > 2
       ? `The simulated scenario increases overall GIS environmental risk by ${scenarioAssessment.differencePercent} percentage points compared with the current condition.`
       : scenarioAssessment.differencePercent < -2
         ? `The simulated scenario reduces overall GIS environmental risk by ${Math.abs(
@@ -9462,6 +9536,7 @@ hotspotDisplayFilter={
     KEY RISK DRIVERS
 ================================================== */}
 
+{situationAssessment.keyRiskDrivers?.length > 0 && (
 <div className="assessment-driver-section">
 
   <div className="assessment-section-label">
@@ -9509,6 +9584,7 @@ hotspotDisplayFilter={
     )}
 
 </div>
+)}
 
 {/* ==================================================
     ACTION GUIDANCE
@@ -10864,7 +10940,7 @@ hotspotDisplayFilter={
       (domain) => {
 
         const score =
-          Number(domain.score);
+          domain.score ?? NaN;
 
         const percentage =
           Number.isFinite(score)
@@ -11046,9 +11122,7 @@ hotspotDisplayFilter={
   Array.isArray(gisRiskTrend) &&
   gisRiskTrend.filter(
     (item) =>
-      Number.isFinite(
-        Number(item.percent)
-      )
+      Number.isFinite(item.percent)
   ).length >= 2 && (
 
     (() => {
@@ -11056,9 +11130,7 @@ hotspotDisplayFilter={
       const validTrend =
         gisRiskTrend.filter(
           (item) =>
-            Number.isFinite(
-              Number(item.percent)
-            )
+            Number.isFinite(item.percent)
         );
 
 

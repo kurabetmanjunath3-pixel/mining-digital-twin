@@ -189,6 +189,26 @@ def resolve_raster_path(base_path: Path):
     return None
 
 
+# Background values (0, 127, 255...) are not declared as
+# nodata in every raster, so check the value itself
+def drop_background(
+    sample: dict,
+    is_valid
+):
+
+    if (
+        sample.get("available")
+        and
+        not is_valid(sample["value"])
+    ):
+
+        sample["available"] = False
+        sample["value"] = None
+        sample["reason"] = (
+            "Background pixel"
+        )
+
+
 def sample_raster_at_point(
     raster_path: Path,
     latitude: float,
@@ -842,42 +862,32 @@ def environmental_spatial_sample(
 
 
     # ========================================================
-    # CLEAN NDVI BACKGROUND
+    # CLEAN BACKGROUND PIXELS
     # ========================================================
 
-    ndvi_value = ndvi_sample.get(
-        "value"
+    # LST background is 0, real values are above it
+
+    drop_background(
+        lst_sample,
+        lambda value: value > 0
     )
 
 
-    if ndvi_value == 0:
+    # All other rasters hold classes 1 to 5
 
-        ndvi_sample["available"] = False
+    for class_sample in (
+        ndvi_sample,
+        bsi_sample,
+        soil_erosion_sample,
+        drainage_density_sample,
+        air_pollution_sample,
+        apsi_sample,
+        vegetation_loss_sample
+    ):
 
-        ndvi_sample["value"] = None
-
-        ndvi_sample["reason"] = (
-            "Background pixel"
-        )
-
-
-    # ========================================================
-    # CLEAN BSI BACKGROUND
-    # ========================================================
-
-    bsi_value = bsi_sample.get(
-        "value"
-    )
-
-
-    if bsi_value in [0, 127]:
-
-        bsi_sample["available"] = False
-
-        bsi_sample["value"] = None
-
-        bsi_sample["reason"] = (
-            "Background pixel"
+        drop_background(
+            class_sample,
+            lambda value: 1 <= value <= 5
         )
 
 
