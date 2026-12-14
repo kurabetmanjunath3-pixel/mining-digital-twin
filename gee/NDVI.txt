@@ -5,6 +5,25 @@
 
 
 // ============================================================
+// CLASS LIMITS OF THE MAPS IN THE APP
+//
+// This script exports NDVI values. The app shows five classes made
+// from them in ArcGIS Pro with Int(NDVI * 10) and Reclassify:
+//
+//   Class                    2000, 2005, 2015    2010, 2020, 2025
+//   1 Very Low Vegetation    -0.1 or less        -0.1 or less
+//   2 Low Vegetation         -0.1 to 0.2         -0.1 to 0.2
+//   3 Moderate Vegetation     0.2 to 0.3          0.2 to 0.3
+//   4 High Vegetation         0.3 to 0.4          0.3 to 0.5
+//   5 Very High Vegetation    0.4 or more         0.5 or more
+//
+// The last two limits are NOT the same for all years, so class numbers
+// of the two groups must not be compared. Use one set when the maps are
+// made again. Sources and effects: CHANGES.md.
+// ============================================================
+
+
+// ============================================================
 // 1. AOI
 // ============================================================
 
@@ -65,8 +84,10 @@ function maskS2(image) {
 
 function getComposite(year) {
 
+  // The window stops at the end of 2025. Without this limit, "2025" would
+  // run to 2027 and give another result each time the script is run.
   var start = ee.Date.fromYMD(year - 2, 1, 1);
-  var end   = ee.Date.fromYMD(year + 2, 12, 31);
+  var end   = ee.Date.fromYMD(Math.min(year + 2, 2025), 12, 31);
 
   // --------------------------------------------------------
   // 2000,2005,2010
@@ -211,6 +232,13 @@ years.forEach(function(year){
 
   maxPixels: 1e13
 });
+
+  statsList.push(
+    ee.Feature(null, {
+      Year: year,
+      Mean_NDVI: stats.get('NDVI')
+    })
+  );
 
 
   // --------------------------------------------------------
