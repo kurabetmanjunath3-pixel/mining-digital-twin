@@ -1,135 +1,147 @@
+// ============================================================
+// NDBI ANALYSIS (2000-2025)
+// BALLARI-VIJAYANAGARA
+//
+// NDBI = (SWIR1 - NIR) / (SWIR1 + NIR)
+//
+// Higher values point to built-up land, but bare soil and mines are
+// high too. For settlements, use Built-up_extraction.txt (GHSL).
+// ============================================================
+
 var aoi = ee.FeatureCollection(
 'projects/winter-campaign-496812-e0/assets/Ballari-_Vijayanagara_Distinct'
 );
 
-var built2020 = ee.Image(
-'JRC/GHSL/P2023A/GHS_BUILT_S/2020'
-);
+Map.centerObject(aoi, 9);
 
-print(built2020.bandNames());
+var years = [2000, 2005, 2010, 2015, 2020, 2025];
 
-// Select first band
-var built = built2020.select(0).clip(aoi);
 
-Map.centerObject(aoi,9);
-
-Map.addLayer(
-built,
-{
-min:0,
-max:100,
-palette:[
-'ffffff',
-'ffff00',
-'ff9900',
-'ff0000'
-]
-},
-'Built-up 2020'
-);
-
-var years = [
-'2000',
-'2005',
-'2010',
-'2015',
-'2020'
-];
-
-years.forEach(function(year){
-
-var built = ee.Image(
-'JRC/GHSL/P2023A/GHS_BUILT_S/' + year
-)
-.select(0)
-.clip(aoi);
-
-Map.addLayer(
-built,
-{
-min:0,
-max:100,
-palette:[
-'ffffff',
-'ffff00',
-'ff9900',
-'ff0000'
-]
-},
-'Built-up '+year,
-false
-);
-
-var settlement = built.gt(20).selfMask();
-
-Map.addLayer(
-settlement,
-{
-palette:['red']
-},
-'Settlement '+year,
-false
-);
-
-Export.image.toDrive({
-image:settlement,
-description:'Settlement_'+year,
-folder:'GHSL_Settlement',
-fileNamePrefix:'Settlement_'+year,
-region:aoi.geometry(),
-scale:100,
-maxPixels:1e13
-});
-
-});
-
-var built2000 = ee.Image(
-'JRC/GHSL/P2023A/GHS_BUILT_S/2000'
-)
-.select(0)
-.gt(20)
-.clip(aoi);
-
-var built2020 = ee.Image(
-'JRC/GHSL/P2023A/GHS_BUILT_S/2020'
-)
-.select(0)
-.gt(20)
-.clip(aoi);
-
-var expansion = built2020.subtract(built2000);
-
-Map.addLayer(
-expansion,
-{
-min:-1,
-max:1,
-palette:[
-'blue',
-'white',
-'red'
-]
-},
-'Settlement Expansion'
-);
 // ============================================================
-// EXPORT SETTLEMENT EXPANSION MAP
+// LANDSAT COMPOSITE: Landsat 5 to 2010, Landsat 8 from 2015
 // ============================================================
 
-Export.image.toDrive({
+function maskLandsat(image) {
 
-    image: expansion,
+  var qa = image.select('QA_PIXEL');
 
-    description: 'Settlement_Expansion_2000_2020',
+  var mask = qa.bitwiseAnd(1 << 3).eq(0)
+      .and(qa.bitwiseAnd(1 << 4).eq(0));
 
-    folder: 'GHSL_Settlement',
+  return image
+      .updateMask(mask)
+      .multiply(0.0000275)
+      .add(-0.2);
+}
 
-    fileNamePrefix: 'Settlement_Expansion_2000_2020',
+function getComposite(year) {
 
-    region: aoi.geometry(),
+  var landsat5 = year <= 2010;
 
-    scale: 100,
+  // Five-year window, as in NDVI.txt, ending in 2025 at the latest
+  var start = ee.Date.fromYMD(year - 2, 1, 1);
+  var end   = ee.Date.fromYMD(Math.min(year + 2, 2025), 12, 31);
 
+  return ee.ImageCollection(
+      landsat5 ? 'LANDSAT/LT05/C02/T1_L2' : 'LANDSAT/LC08/C02/T1_L2'
+    )
+    .filterBounds(aoi)
+    .filterDate(start, end)
+    .map(maskLandsat)
+    .select(
+      landsat5 ? ['SR_B4', 'SR_B5'] : ['SR_B5', 'SR_B6'],
+      ['NIR', 'SWIR1']
+    )
+    .median()
+    .clip(aoi);
+}
+
+
+// ============================================================
+// NDBI FOR EACH YEAR
+// ============================================================
+
+var ndbiImages = {};
+var statsList = [];
+
+years.forEach(function(year) {
+
+  var ndbi = getComposite(year)
+      .normalizedDifference(['SWIR1', 'NIR'])
+      .rename('NDBI');
+
+  ndbiImages[year] = ndbi;
+
+  Map.addLayer(
+    ndbi,
+    {
+      min: -0.5,
+      max: 0.5,
+      palette: ['green', 'white', 'red']
+    },
+    'NDBI ' + year,
+    false
+  );
+
+  var stats = ndbi.reduceRegion({
+    reducer: ee.Reducer.mean(),
+    geometry: aoi.geometry(),
+    scale: 90,
+    bestEffort: true,
+    tileScale: 16,
     maxPixels: 1e13
+  });
 
+  statsList.push(
+    ee.Feature(null, {
+      Year: year,
+      Mean_NDBI: stats.get('NDBI')
+    })
+  );
+
+  Export.image.toDrive({
+    image: ndbi,
+    description: 'NDBI_' + year,
+    folder: 'GEE_NDBI',
+    fileNamePrefix: 'NDBI_' + year,
+    region: aoi.geometry(),
+    scale: 30,
+    maxPixels: 1e13
+  });
+
+});
+
+Export.table.toDrive({
+  collection: ee.FeatureCollection(statsList),
+  description: 'NDBI_Statistics',
+  folder: 'GEE_NDBI',
+  fileNamePrefix: 'NDBI_Statistics_2000_2025',
+  fileFormat: 'CSV'
+});
+
+
+// ============================================================
+// NDBI CHANGE
+// ============================================================
+
+var ndbiChange = ndbiImages[2025].subtract(ndbiImages[2000]);
+
+Map.addLayer(
+  ndbiChange,
+  {
+    min: -0.3,
+    max: 0.3,
+    palette: ['green', 'white', 'red']
+  },
+  'NDBI Change 2000-2025'
+);
+
+Export.image.toDrive({
+  image: ndbiChange,
+  description: 'NDBI_Change_2000_2025',
+  folder: 'GEE_NDBI',
+  fileNamePrefix: 'NDBI_Change_2000_2025',
+  region: aoi.geometry(),
+  scale: 30,
+  maxPixels: 1e13
 });
