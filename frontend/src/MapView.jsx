@@ -27,6 +27,10 @@ const RASTER_ROOT = (
 // ======================================================
 // LULC CONFIGURATION
 // Exact class values from the VAT tables
+//
+// Browsers keep tiles for an hour. When a raster is replaced
+// under the same file name, change its `version` so that the
+// tile URL changes and visitors get the new map at once.
 // ======================================================
 
 const LULC_CONFIG = {
@@ -86,6 +90,8 @@ const LULC_CONFIG = {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2015.tif`,
 
+    version: "dw20261214",
+
     bounds: [
       75.66258595996817,
       14.506750592439943,
@@ -134,6 +140,8 @@ const LULC_CONFIG = {
   2020: {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2020.tif`,
+
+    version: "dw20261214",
 
     bounds: [
       75.66258595996817,
@@ -184,6 +192,8 @@ const LULC_CONFIG = {
   2025: {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2025.tif`,
+
+    version: "dw20261214",
 
     bounds: [
       75.66258595996817,
@@ -608,7 +618,10 @@ function getLulcTileUrl(year) {
     "&colormap=" +
     encodeURIComponent(
       JSON.stringify(colormap)
-    )
+    ) +
+    (config.version
+      ? `&v=${config.version}`
+      : "")
   );
 }
 
