@@ -8,18 +8,28 @@ import {
   calculateRiskScores,
   riskLevelFromScore
 } from "./risk";
+import { serviceUrl } from "./serviceUrls";
 import { useWatchlist } from "./useWatchlist";
 import { toCsvCell } from "./watchlist";
 import WatchlistAccess from "./WatchlistAccess";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
+const API_BASE_URL = serviceUrl(
+  "api",
+  import.meta.env.VITE_API_BASE_URL,
+  window.location
+);
 
-const TITILER_BASE_URL =
-  import.meta.env.VITE_TITILER_BASE_URL || "http://127.0.0.1:8000";
+const TITILER_BASE_URL = serviceUrl(
+  "titiler",
+  import.meta.env.VITE_TITILER_BASE_URL,
+  window.location
+);
 
-const PG_TILESERV_BASE_URL =
-  import.meta.env.VITE_PG_TILESERV_BASE_URL || "http://127.0.0.1:7800";
+const PG_TILESERV_BASE_URL = serviceUrl(
+  "tiles",
+  import.meta.env.VITE_PG_TILESERV_BASE_URL,
+  window.location
+);
 
 const years = [2000, 2005, 2010, 2015, 2020, 2025];
 

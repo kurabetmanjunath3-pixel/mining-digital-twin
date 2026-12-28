@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { measureMapPadding } from "./mapPadding";
+import { serviceUrl } from "./serviceUrls";
 
 // Ballari and Vijayanagara districts: [west, south], [east, north]
 const STUDY_AREA_BOUNDS = [
@@ -10,11 +11,17 @@ const STUDY_AREA_BOUNDS = [
   [77.18, 15.85]
 ];
 
-const TITILER_BASE_URL =
-  import.meta.env.VITE_TITILER_BASE_URL || "http://127.0.0.1:8000";
+const TITILER_BASE_URL = serviceUrl(
+  "titiler",
+  import.meta.env.VITE_TITILER_BASE_URL,
+  window.location
+);
 
-const PG_TILESERV_BASE_URL =
-  import.meta.env.VITE_PG_TILESERV_BASE_URL || "http://127.0.0.1:7800";
+const PG_TILESERV_BASE_URL = serviceUrl(
+  "tiles",
+  import.meta.env.VITE_PG_TILESERV_BASE_URL,
+  window.location
+);
 
 // Folder that holds the COG rasters, as TiTiler sees it on disk.
 // Windows dev: D:/AGSRT Project/mining-digital-twin/Data/COG

@@ -91,6 +91,24 @@ sudo systemctl daemon-reload && sudo systemctl restart minetwin-titiler
 Check: `curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:8000/cog/info?url=/etc/passwd'`
 must print 403.
 
+## Adding a domain
+
+The site works on every domain that Nginx serves it on. To add one, create a
+DNS A record for it that points to `52.65.13.198`, then run on the server:
+
+```bash
+cd ~/mining-digital-twin
+bash deploy/add_domain.sh twin.example.me
+```
+
+The script checks DNS, adds the name to Nginx, extends the Let's Encrypt
+certificate, rebuilds the frontend and checks both addresses. The DuckDNS
+address keeps working; keep that account, because the conference slides and
+their QR code use it, and the certificate covers both names.
+
+A watchlist that is kept in the browser (no shared password set) belongs to one
+domain. Export it as CSV on the old address before moving.
+
 ## Shared watchlist password
 
 Anyone can read the shared watchlist; changing it needs a password. Until one

@@ -278,11 +278,11 @@ curl http://127.0.0.1:7800/index.json
 Production frontend environment:
 
 ```env
-VITE_API_BASE_URL=https://minetwinenvironment.duckdns.org
-VITE_TITILER_BASE_URL=https://minetwinenvironment.duckdns.org/titiler
-VITE_PG_TILESERV_BASE_URL=https://minetwinenvironment.duckdns.org/tiles
 VITE_RASTER_ROOT=/home/ubuntu/mining-digital-twin/Data/COG
 ```
+
+The API and tile addresses are not set: the site uses the domain it was opened
+at. To add a domain, see "Adding a domain" in `deploy/README.md`.
 
 Do not hard-code local Windows paths in committed frontend code.
 
