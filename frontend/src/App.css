@@ -9124,3 +9124,162 @@ input {
     max-height: none;
   }
 }
+
+
+/* =====================================================
+   HELPERS: tooltip and Help list
+===================================================== */
+
+.help-button {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Small screens open the list from the bar under the map */
+.panel-switch .help-button {
+  padding: 0 16px;
+}
+
+.help-tip {
+  position: fixed;
+  z-index: 100;
+  box-sizing: border-box;
+  max-width: min(270px, calc(100vw - 16px));
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 7px;
+  background: #0d1511;
+  color: #e9e7dc;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.help-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: #1c2a23;
+  color: #e9e7dc;
+}
+
+.help-dialog[open] {
+  display: flex;
+}
+
+.help-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.help-dialog-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.help-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.help-dialog-header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.help-dialog-header button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #e9e7dc;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.help-dialog-body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 18px 18px;
+}
+
+.help-dialog-body h3 {
+  margin: 18px 0 4px;
+  color: #dcb858;
+  font-size: 13px;
+}
+
+.help-dialog-body dl {
+  margin: 0;
+}
+
+.help-dialog-body dl > div {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.help-dialog-body dt {
+  font-weight: 650;
+}
+
+.help-dialog-body dd {
+  margin: 0;
+  color: #c3ccc6;
+}
+
+@media screen and (max-width: 1099px) {
+  .topbar .help-button {
+    display: none;
+  }
+
+  .panel-switch {
+    grid-template-columns: 1fr 1fr auto;
+  }
+}
+
+/* Phone held sideways: three buttons share a narrow column */
+@media screen and (max-width: 1099px) and (max-height: 500px) {
+  .panel-switch {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .panel-switch button,
+  .panel-switch .help-button {
+    padding: 0;
+    font-size: 13px;
+  }
+}
+
+@media screen and (max-width: 599px) {
+  .help-dialog-body dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+@media print {
+  .help-tip,
+  .help-dialog {
+    display: none !important;
+  }
+}
