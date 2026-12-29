@@ -52,6 +52,13 @@ file: anyone can get its content by asking.
 - Mining extent: open pits, dumps and other bare mined ground, mapped from February
   images of each year (Landsat 2000 to 2015, Sentinel-2 2020 and 2025) and checked
   against them by eye. Redrawn on 29 December 2026; no field check.
+- Environmental Risk Map: a regional map made in ArcGIS Pro, an expert-weighted
+  overlay of land cover, NDVI, slope, elevation, drainage density, flow
+  accumulation, lineament density, dust, and distance to settlements, leases and
+  water. Scores run from 146 to 332 in cells of about 588 m. High and Very High
+  cover 4.5% of the study area. It is not the GIS environmental risk score below:
+  the two use different inputs, weights and classes. It is not validated in the
+  field, and it does not change with the year.
 - Soil erosion: RUSLE factors from CHIRPS, SRTM, MERIT, Landsat and SoilGrids.
 - Water shrinkage and turbidity: Landsat NDWI and NDTI. Elevation: SRTM.
 - Drainage lines: WWF Free Flowing Rivers (HydroSHEDS).

@@ -1683,6 +1683,7 @@ const [miningLeaseSummaryError, setMiningLeaseSummaryError] =
   waterShrinkage: false,
   soilType: false,
   soilErosion: false,
+  environmentalRisk: false,
   airPollution: false,
   apsi: false,
   elevation: false,
@@ -4840,7 +4841,18 @@ const toggleLayer = (key, visible) => {
     toggleLayer("lst", visible)
   }
 />
-          </Panel>
+
+  <Layer
+    checked={layers.environmentalRisk}
+    label="Environmental Risk Map"
+    help="layer-environmentalRisk"
+    color="#d7191c"
+    onChange={(visible) =>
+      toggleLayer("environmentalRisk", visible)
+    }
+  />
+
+</Panel>
 
 
           <Panel title="Air Environment">
@@ -9241,6 +9253,45 @@ hotspotDisplayFilter={
     <Legend
       color="#e31a1c"
       label="Very High"
+    />
+
+  </div>
+)}
+
+{/* =====================================================
+    ENVIRONMENTAL RISK MAP LEGEND
+===================================================== */}
+
+{layers.environmentalRisk && (
+  <div className="legend-group">
+
+    <div className="legend-title">
+      Environmental Risk Map
+    </div>
+
+    <Legend
+      color="#1a9641"
+      label="Very Low (146–186)"
+    />
+
+    <Legend
+      color="#a6d96a"
+      label="Low (186–217)"
+    />
+
+    <Legend
+      color="#f3ec9a"
+      label="Moderate (217–241)"
+    />
+
+    <Legend
+      color="#fdae61"
+      label="High (241–267)"
+    />
+
+    <Legend
+      color="#d7191c"
+      label="Very High (267–332)"
     />
 
   </div>

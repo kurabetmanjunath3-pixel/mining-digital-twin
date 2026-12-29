@@ -308,6 +308,11 @@ export const HELP_GROUPS = [
         text: "Land surface temperature in °C for the selected year. This is the heat of the ground, not of the air."
       },
       {
+        id: "layer-environmentalRisk",
+        label: "Environmental Risk Map",
+        text: "Regional risk score from a weighted overlay of terrain, land cover, vegetation, water, dust and distance to leases, in five classes. One map for all years. It is separate from the risk percentage shown for a clicked place."
+      },
+      {
         id: "layer-airPollution",
         label: "Air Pollution",
         text: "Mapped air pollution level in five classes, from very low to very high. Not live data."
