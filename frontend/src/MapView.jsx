@@ -90,7 +90,7 @@ const LULC_CONFIG = {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2015.tif`,
 
-    version: "dw20261214",
+    version: "dw20261229",
 
     bounds: [
       75.66258595996817,
@@ -141,7 +141,7 @@ const LULC_CONFIG = {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2020.tif`,
 
-    version: "dw20261214",
+    version: "dw20261229",
 
     bounds: [
       75.66258595996817,
@@ -193,7 +193,7 @@ const LULC_CONFIG = {
     file:
       `${RASTER_ROOT}/lulc/Land_Use_Land_Cover_2025.tif`,
 
-    version: "dw20261214",
+    version: "dw20261229",
 
     bounds: [
       75.66258595996817,

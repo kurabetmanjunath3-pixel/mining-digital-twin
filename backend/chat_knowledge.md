@@ -129,7 +129,7 @@ score because weather and air can change every hour.
 - Mapped mining extent (ha): 2000 788; 2005 1,775; 2010 2,284; 2015 2,313; 2020
   3,112; 2025 2,472. In 2025, 86% of it was inside present leases. These replace
   the older figures (523; 384; 1,094; 1,416; 1,754; 1,721), which missed pits and
-  are still in the paper and the reports. Part of the fall after 2020 is old pits
+  still appear in earlier versions of the paper and the reports. Part of the fall after 2020 is old pits
   turning green, not mines being filled.
 - Mean NDVI of the study area: 2000 0.286; 2005 0.262; 2010 0.301; 2015 0.340;
   2020 0.310; 2025 0.311. Inside leases: 0.308 in 2000 and 0.293 in 2025.

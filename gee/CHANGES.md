@@ -92,7 +92,8 @@ The other scripts are unchanged.
 
 ## Land cover 2015, 2020 and 2025 (Dynamic World)
 
-Replaced on 14 December 2026; 2010 is unchanged. Each map is the most frequent
+Replaced on 14 December 2026, with the Mining class redone on 29 December 2026 from
+the redrawn mining extents; 2010 is unchanged. Each map is the most frequent
 Dynamic World V1 label per 10 m pixel, then the most frequent label in each 30 m
 pixel of the app's grid, from October to December images only: 38 in 2015
 (Dynamic World has none earlier that year), 77 in 2020 and 94 in 2025.
@@ -108,20 +109,21 @@ pixel of the app's grid, from October to December images only: 38 in 2015
 
 | ha | 2015 | 2020 | 2025 |
 |---|---|---|---|
-| Water | 25,351 | 36,957 | 38,404 |
-| Built-up | 36,090 | 46,172 | 44,045 |
-| Barren / scrub | 329,238 | 190,883 | 175,148 |
-| Forest | 174,182 | 254,165 | 301,237 |
-| Mining | 1,616 | 1,947 | 1,865 |
-| Agriculture | 417,977 | 459,264 | 428,689 |
-| No data | 4,933 | 0 | 0 |
+| Water | 25,349 | 36,949 | 38,391 |
+| Built-up | 36,087 | 46,152 | 44,039 |
+| Barren / scrub | 328,534 | 190,093 | 174,640 |
+| Forest | 174,145 | 253,771 | 301,122 |
+| Mining | 2,404 | 3,181 | 2,508 |
+| Agriculture | 417,977 | 459,242 | 428,688 |
+| No data | 4,893 | 0 | 0 |
 
 The three years share a season but not the number of images: half of the 2015
 pixels were seen four times or less. "Forest" holds every pixel labelled trees,
 so it is not official forest area, and the rise from 2015 to 2025 is not proof of
 forest growth. 2010 comes from another method. No accuracy check was made. The old
 maps are in `Data/COG/lulc/_old_2026-12-14`; the scripts and data are in
-`Data/Processed/LULC_dynamic_world_2026-12-14`.
+`Data/Processed/LULC_dynamic_world_2026-12-14`. The maps with the first Mining
+class (1,616, 1,947 and 1,865 ha) are in `Data/COG/lulc/_old_2026-12-29`.
 
 ## Mining extents (redrawn 29 December 2026)
 
@@ -148,5 +150,4 @@ are unchanged.
 | 2020 | 1,754 | 3,112 | 3,022 to 3,219 | 77% |
 | 2025 | 1,721 | 2,472 | 2,447 to 2,483 | 86% |
 
-The Mining class of the 2015, 2020 and 2025 land cover maps still uses the old
-outlines.
+The Mining class of the 2015, 2020 and 2025 land cover maps uses these extents too.
