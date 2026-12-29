@@ -12,7 +12,7 @@ import { useWatchlist } from "./useWatchlist";
 import { toCsvCell } from "./watchlist";
 import WatchlistAccess from "./WatchlistAccess";
 import Chat from "./Chat";
-import { buildScreenState } from "./chat";
+import { buildScreenState } from "./chatHelpers";
 import { HelpDialog, HelpTip } from "./Help";
 
 const API_BASE_URL =

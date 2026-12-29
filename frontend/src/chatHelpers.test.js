@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildScreenState, parseAnswer, toHistory } from "./chat";
+import { buildScreenState, parseAnswer, toHistory } from "./chatHelpers";
 
 
 const plain = (text) =>

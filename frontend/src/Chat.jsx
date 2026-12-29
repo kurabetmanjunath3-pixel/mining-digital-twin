@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { askAssistant, parseAnswer } from "./chat";
+import { askAssistant, parseAnswer } from "./chatHelpers";
 
 const MAX_QUESTION = 1000;
 
