@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from chat import create_router as create_chat_router
 from watchlist import create_router as create_watchlist_router
 
 
@@ -174,6 +175,11 @@ def get_db_connection():
 # Shared watchlist and its sign-in
 app.include_router(
     create_watchlist_router(get_db_connection)
+)
+
+# Chat assistant
+app.include_router(
+    create_chat_router(get_db_connection)
 )
 
 

@@ -41,6 +41,11 @@ export const HELP_GROUPS = [
         id: "watchlist",
         label: "Watchlist",
         text: "Saved hotspot locations to inspect, each with a status and a note."
+      },
+      {
+        id: "chat",
+        label: "Ask AI",
+        text: "Answers questions about this website, its maps, scores and methods. It also knows the place you have selected. It can make mistakes, so check important numbers."
       }
     ]
   },

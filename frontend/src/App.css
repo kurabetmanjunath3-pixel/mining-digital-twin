@@ -9283,3 +9283,255 @@ input {
     display: none !important;
   }
 }
+
+
+/* =====================================================
+   ASK AI: chat window
+===================================================== */
+
+.chat-button {
+  padding: 6px 12px;
+  border: 1px solid #809765;
+  border-radius: 999px;
+  background: rgba(128, 151, 101, 0.2);
+  color: #dfe8d3;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chat-button[aria-pressed="true"] {
+  background: #809765;
+  color: #112015;
+}
+
+/* Over the map, beside the right panel, so that the assessment it is
+   asked about stays visible */
+.chat {
+  position: fixed;
+  right: 376px;
+  bottom: 112px;
+  z-index: 50;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 370px;
+  height: min(560px, calc(100dvh - 194px));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: #1c2a23;
+  color: #e9e7dc;
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+}
+
+.chat button {
+  cursor: pointer;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+
+.chat-header button {
+  min-width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: #c3ccc6;
+  font-size: 12px;
+}
+
+.chat-header .chat-close {
+  color: #e9e7dc;
+  font-size: 24px;
+}
+
+.chat-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px;
+}
+
+.chat-start {
+  display: grid;
+  gap: 8px;
+}
+
+.chat-start p {
+  margin: 0 0 4px;
+}
+
+.chat-start button {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #e9e7dc;
+  text-align: left;
+}
+
+.chat-message {
+  overflow-wrap: anywhere;
+}
+
+.chat-message.user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: #3a4f3f;
+  white-space: pre-wrap;
+}
+
+.chat-message.error {
+  color: #ffb4a2;
+}
+
+.chat-message p,
+.chat-message ul,
+.chat-message ol {
+  margin: 0 0 8px;
+}
+
+.chat-message ul,
+.chat-message ol {
+  padding-left: 20px;
+}
+
+.chat-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chat-form textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: #101713;
+  color: inherit;
+  font: inherit;
+  resize: none;
+}
+
+.chat-form button {
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #809765;
+  color: #112015;
+  font-weight: 700;
+}
+
+.chat-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chat-note {
+  margin: 0;
+  padding: 7px 14px 10px;
+  color: #9baaa0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+@media screen and (min-width: 1100px) and (max-width: 1300px) {
+  .chat {
+    right: 346px;
+  }
+
+  /* Its room goes to the Ask AI button; the title says the same */
+  .topbar .status {
+    display: none;
+  }
+
+  .mode-switch,
+  .brand h1 {
+    white-space: nowrap;
+  }
+}
+
+@media screen and (min-width: 2200px) {
+  .chat {
+    right: 448px;
+    bottom: 132px;
+    zoom: 1.2;
+  }
+}
+
+/* Small screens: over the whole page, and 16px text because phones zoom
+   in on smaller input fields */
+@media screen and (max-width: 1099px) {
+  .topbar .chat-button {
+    display: none;
+  }
+
+  .panel-switch {
+    grid-template-columns: 1fr 1fr auto auto;
+  }
+
+  .panel-switch .chat-button {
+    padding: 0 14px;
+    border-color: #809765;
+  }
+
+  .chat {
+    inset: 0;
+    width: auto;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    font-size: 15px;
+  }
+
+  .chat-form textarea {
+    font-size: 16px;
+  }
+}
+
+/* Phone held sideways */
+@media screen and (max-width: 1099px) and (max-height: 500px) {
+  .app-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+
+  .panel-switch {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+
+  .panel-switch .chat-button {
+    padding: 0;
+  }
+}
+
+@media print {
+  .chat {
+    display: none !important;
+  }
+}
