@@ -11,6 +11,7 @@ import {
 import { useWatchlist } from "./useWatchlist";
 import { toCsvCell } from "./watchlist";
 import WatchlistAccess from "./WatchlistAccess";
+import { HelpDialog, HelpTip } from "./Help";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8001";
@@ -1569,6 +1570,8 @@ function App() {
 
   const [watchlistOpen, setWatchlistOpen] =
     useState(false);
+
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const [baseMapType, setBaseMapType] =
   useState("satellite");
@@ -4418,6 +4421,7 @@ const toggleLayer = (key, visible) => {
 
         <div className="mode-switch">
           <button
+            data-help="view-2d"
             className={mode === "2d" ? "active" : ""}
             onClick={() => setMode("2d")}
           >
@@ -4425,6 +4429,7 @@ const toggleLayer = (key, visible) => {
           </button>
 
           <button
+            data-help="view-3d"
             className={mode === "3d" ? "active" : ""}
             onClick={() => setMode("3d")}
           >
@@ -4433,6 +4438,7 @@ const toggleLayer = (key, visible) => {
         </div>
 
         <button
+          data-help="scenario"
   type="button"
   className={
     scenarioMode
@@ -4459,6 +4465,7 @@ const toggleLayer = (key, visible) => {
 <div className="hotspot-topbar-control">
 
   <button
+    data-help="hotspot"
     type="button"
     className={
       hotspotMode
@@ -4489,6 +4496,7 @@ const toggleLayer = (key, visible) => {
     <div className="hotspot-metric-switch">
 
       <button
+        data-help="metric-ndvi"
         type="button"
         className={
           hotspotMetric === "ndvi"
@@ -4504,6 +4512,7 @@ const toggleLayer = (key, visible) => {
 
 
       <button
+        data-help="metric-bsi"
         type="button"
         className={
           hotspotMetric === "bsi"
@@ -4522,6 +4531,7 @@ const toggleLayer = (key, visible) => {
   )}
 
   <button
+    data-help="data-info"
   type="button"
   className={
     showProvenance
@@ -4541,6 +4551,7 @@ const toggleLayer = (key, visible) => {
 </button>
 
 <button
+  data-help="watchlist"
   type="button"
   className={
     watchlistOpen
@@ -4568,6 +4579,14 @@ const toggleLayer = (key, visible) => {
 
 </button>
 
+<button
+  type="button"
+  className="help-button"
+  aria-haspopup="dialog"
+  onClick={() => setHelpOpen(true)}
+>
+  Help
+</button>
 
 </div>
 
@@ -4599,6 +4618,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={baseMapType === "street"}
     label="Street Map"
+    help="layer-street"
     color="#53695b"
     onChange={(visible) =>
       setBaseMapType(
@@ -4612,6 +4632,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={baseMapType === "satellite"}
     label="Satellite"
+    help="layer-satellite"
     color="#708090"
     onChange={(visible) =>
       setBaseMapType(
@@ -4624,6 +4645,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.elevation}
   label="Elevation"
+  help="layer-elevation"
   color="#8c9b62"
   onChange={(visible) =>
     toggleLayer("elevation", visible)
@@ -4635,6 +4657,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.districtBoundary}
   label="District Boundary"
+  help="layer-districtBoundary"
   color="#eeeeee"
   onChange={(visible) =>
     toggleLayer("districtBoundary", visible)
@@ -4643,6 +4666,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.talukBoundary}
   label="Taluk Boundary"
+  help="layer-talukBoundary"
   color="#cccccc"
   onChange={(visible) =>
     toggleLayer("talukBoundary", visible)
@@ -4656,6 +4680,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.roadNetwork}
     label="Road Network"
+    help="layer-roadNetwork"
     color="#f59e0b"
     onChange={(visible) =>
       toggleLayer("roadNetwork", visible)
@@ -4665,6 +4690,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.railwayNetwork}
     label="Railway Network"
+    help="layer-railwayNetwork"
     color="#303030"
     onChange={(visible) =>
       toggleLayer("railwayNetwork", visible)
@@ -4677,6 +4703,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.mining}
   label="Mining Extent"
+  help="layer-mining"
   color="#d14b9b"
   onChange={(visible) =>
     toggleLayer("mining", visible)
@@ -4685,6 +4712,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.expiredMiningLease}
   label="Expired Mining Lease"
+  help="layer-expiredMiningLease"
   color="#ff8c42"
   onChange={(visible) =>
     toggleLayer("expiredMiningLease", visible)
@@ -4693,6 +4721,7 @@ const toggleLayer = (key, visible) => {
 <Layer
   checked={layers.presentMiningLease}
   label="Present Mining Lease"
+  help="layer-presentMiningLease"
   color="#00c853"
   onChange={(visible) =>
     toggleLayer(
@@ -4708,6 +4737,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.geology}
     label="Geology"
+    help="layer-geology"
     color="#c77c48"
     onChange={(visible) =>
       toggleLayer("geology", visible)
@@ -4717,6 +4747,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.geomorphology}
     label="Geomorphology"
+    help="layer-geomorphology"
     color="#87b86b"
     onChange={(visible) =>
       toggleLayer("geomorphology", visible)
@@ -4726,6 +4757,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.lineament}
     label="Lineament"
+    help="layer-lineament"
     color="#ff4d4d"
     onChange={(visible) =>
       toggleLayer("lineament", visible)
@@ -4738,6 +4770,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.lulc}
   label="LULC"
+  help="layer-lulc"
   color="#91a96c"
   onChange={(visible) =>
     toggleLayer("lulc", visible)
@@ -4746,6 +4779,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.ndvi}
   label="NDVI"
+  help="layer-ndvi"
   color="#4CAF50"
   onChange={(visible) =>
     toggleLayer("ndvi", visible)
@@ -4754,6 +4788,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.vegetationLoss}
   label="Vegetation Loss"
+  help="layer-vegetationLoss"
   color="#d75847"
   onChange={(visible) =>
     toggleLayer("vegetationLoss", visible)
@@ -4762,6 +4797,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.bsi}
   label="Bare Soil Index"
+  help="layer-bsi"
   color="#c59755"
   onChange={(visible) =>
     toggleLayer("bsi", visible)
@@ -4773,6 +4809,7 @@ const toggleLayer = (key, visible) => {
             <Layer
   checked={layers.lst}
   label="LST"
+  help="layer-lst"
   color="#dd694b"
   onChange={(visible) =>
     toggleLayer("lst", visible)
@@ -4786,6 +4823,7 @@ const toggleLayer = (key, visible) => {
             <Layer
               checked={layers.airPollution}
               label="Air Pollution"
+              help="layer-airPollution"
               color="#e6550d"
               onChange={(visible) =>
                 toggleLayer("airPollution", visible)
@@ -4795,6 +4833,7 @@ const toggleLayer = (key, visible) => {
             <Layer
               checked={layers.apsi}
               label="APSI"
+              help="layer-apsi"
               color="#cb181d"
               onChange={(visible) =>
                 toggleLayer("apsi", visible)
@@ -4809,6 +4848,7 @@ const toggleLayer = (key, visible) => {
   <Layer
   checked={layers.drainage}
   label="Drainage"
+  help="layer-drainage"
   color="#2196f3"
   onChange={(visible) =>
     toggleLayer("drainage", visible)
@@ -4818,6 +4858,7 @@ const toggleLayer = (key, visible) => {
 <Layer
   checked={layers.watershed}
   label="Watershed"
+  help="layer-watershed"
   color="#4ea3d8"
   onChange={(visible) =>
     toggleLayer("watershed", visible)
@@ -4827,18 +4868,21 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.drainageDensity}
     label="Drainage Density"
+    help="layer-drainageDensity"
     color="#3f8fc5"
     onChange={(visible) => toggleLayer("drainageDensity", visible)}
   />
   <Layer
     checked={layers.turbidity}
     label="Turbidity Index (2025)"
+    help="layer-turbidity"
     color="#fe9929"
     onChange={(visible) => toggleLayer("turbidity", visible)}
   />
   <Layer
     checked={layers.waterShrinkage}
     label="Waterbody Shrinkage (2025)"
+    help="layer-waterShrinkage"
     color="#08519c"
     onChange={(visible) => toggleLayer("waterShrinkage", visible)}
   />
@@ -4849,6 +4893,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.soilType}
     label="Soil Type"
+    help="layer-soilType"
     color="#a67c52"
     onChange={(visible) =>
       toggleLayer("soilType", visible)
@@ -4858,6 +4903,7 @@ const toggleLayer = (key, visible) => {
   <Layer
     checked={layers.soilErosion}
     label="Soil Erosion"
+    help="layer-soilErosion"
     color="#e31a1c"
     onChange={(visible) =>
       toggleLayer("soilErosion", visible)
@@ -5058,6 +5104,7 @@ hotspotDisplayFilter={
   "present-mining-lease-fill" && (
 
   <button
+    data-help="assess-lease"
     type="button"
     className="lease-assessment-button"
     onClick={
@@ -5170,6 +5217,7 @@ hotspotDisplayFilter={
   <div className="map-search-input-row">
 
     <input
+      data-help="search"
       type="text"
       value={searchQuery}
 
@@ -5281,6 +5329,7 @@ hotspotDisplayFilter={
 
 
       <button
+        data-help="scenario-clear"
   type="button"
   className="scenario-reset-button"
   onClick={() => {
@@ -5309,6 +5358,7 @@ hotspotDisplayFilter={
 <div className="scenario-presets">
 
   <button
+    data-help="scenario-restoration"
   type="button"
   className={
     scenarioPreset === "restoration"
@@ -5336,6 +5386,7 @@ hotspotDisplayFilter={
 
 
   <button
+    data-help="scenario-pollution"
   type="button"
   className={
     scenarioPreset === "pollution"
@@ -5363,6 +5414,7 @@ hotspotDisplayFilter={
 
 
   <button
+    data-help="scenario-mining"
   type="button"
   className={
     scenarioPreset === "mining"
@@ -5515,6 +5567,7 @@ hotspotDisplayFilter={
 
 
         <input
+          data-help="scenario-slider"
           type="range"
 
           min="-2"
@@ -5970,6 +6023,7 @@ hotspotDisplayFilter={
 <div className="hotspot-filter-control">
 
   <button
+    data-help="filter-all"
     type="button"
     className={
       hotspotDisplayFilter === "all"
@@ -5985,6 +6039,7 @@ hotspotDisplayFilter={
 
 
   <button
+    data-help="filter-hotspots"
     type="button"
     className={
       hotspotDisplayFilter === "hotspots"
@@ -6000,6 +6055,7 @@ hotspotDisplayFilter={
 
 
   <button
+    data-help="filter-moderate"
     type="button"
     className={
       hotspotDisplayFilter === "moderate-high"
@@ -6017,6 +6073,7 @@ hotspotDisplayFilter={
 
 
   <button
+    data-help="filter-high"
     type="button"
     className={
       hotspotDisplayFilter === "high"
@@ -6376,6 +6433,7 @@ hotspotDisplayFilter={
           <div className="watchlist-action">
 
             <button
+              data-help="watchlist-add"
   type="button"
   className="watchlist-add-button"
   onClick={() => {
@@ -6521,6 +6579,7 @@ hotspotDisplayFilter={
   {watchlistItems.length > 0 && (
 
     <button
+      data-help="export-csv"
       type="button"
       className="watchlist-export-button"
       onClick={exportWatchlistToCsv}
@@ -7167,6 +7226,7 @@ hotspotDisplayFilter={
 
 
     <button
+      data-help="refresh"
   type="button"
   className="environment-refresh"
 
@@ -7188,7 +7248,7 @@ hotspotDisplayFilter={
   }}
 
   disabled={environmentLoading}
-  title="Refresh environmental data"
+  aria-label="Refresh environmental data"
 >
   ↻
 </button>
@@ -7238,6 +7298,7 @@ hotspotDisplayFilter={
   <div className="environment-location-actions">
 
   <button
+    data-help="pick-location"
   type="button"
 
   className={
@@ -7263,6 +7324,7 @@ hotspotDisplayFilter={
 </button>
 
     <button
+      data-help="reset-location"
       type="button"
 
       className={
@@ -7321,6 +7383,7 @@ hotspotDisplayFilter={
   <div className="environment-accordion-item">
 
     <button
+      data-help="card-location"
       type="button"
       className={
         environmentPopup === "location"
@@ -7536,6 +7599,7 @@ hotspotDisplayFilter={
   <div className="environment-accordion-item">
 
     <button
+      data-help="card-weather"
       type="button"
       className={
         environmentPopup === "weather"
@@ -7656,6 +7720,7 @@ hotspotDisplayFilter={
   <div className="environment-accordion-item">
 
     <button
+      data-help="card-air"
       type="button"
       className={
         environmentPopup === "air"
@@ -7795,6 +7860,7 @@ hotspotDisplayFilter={
   <div className="environment-accordion-item assessment-print-wrapper">
 
     <button
+      data-help="card-assessment"
       type="button"
 
       className={
@@ -7874,6 +7940,7 @@ hotspotDisplayFilter={
         </div>
 
         <button
+          data-help="report"
   type="button"
   className="assessment-report-button"
   onClick={() => {
@@ -9724,6 +9791,15 @@ hotspotDisplayFilter={
           Details
         </button>
 
+        <button
+          type="button"
+          className="help-button"
+          aria-haspopup="dialog"
+          onClick={() => setHelpOpen(true)}
+        >
+          Help
+        </button>
+
       </nav>
 
       <footer className="timeline">
@@ -9733,6 +9809,7 @@ hotspotDisplayFilter={
         </div>
 
         <input
+          data-help="year"
           type="range"
           aria-label="Year"
           min="0"
@@ -9749,6 +9826,7 @@ hotspotDisplayFilter={
           {years.map((item) => (
             <button
               key={item}
+              data-help="year"
               className={year === item ? "year-active" : ""}
               onClick={() => setYear(item)}
             >
@@ -9759,6 +9837,12 @@ hotspotDisplayFilter={
         </div>
 
       </footer>
+
+      <HelpTip />
+
+      {helpOpen && (
+        <HelpDialog onClose={() => setHelpOpen(false)} />
+      )}
 
       {situationAssessment && (
 
@@ -10986,6 +11070,7 @@ function Panel({ title, children }) {
 
 function Layer({
   label,
+  help,
   color,
   checked = false,
   onChange
@@ -11001,7 +11086,7 @@ function Layer({
       };
 
   return (
-    <label className="layer-row">
+    <label className="layer-row" data-help={help}>
 
       <input
         type="checkbox"
