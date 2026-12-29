@@ -240,7 +240,7 @@ export const HELP_GROUPS = [
       {
         id: "layer-mining",
         label: "Mining Extent",
-        text: "Area mapped as mining in the selected year. Change the year to see how it moved or grew."
+        text: "Open pits, dumps and other bare mined ground seen by satellite in February of the selected year. Old pits stay in until plants cover them."
       },
       {
         id: "layer-expiredMiningLease",

@@ -49,7 +49,9 @@ file: anyone can get its content by asking.
 - LULC 2015, 2020, 2025: Google Dynamic World, October to December images, plus
   the mapped mining areas. LULC 2010 is from an earlier classification and must not
   be compared with the later years.
-- Mining extent: BSI above 0.20, then digitised and cleaned by hand.
+- Mining extent: open pits, dumps and other bare mined ground, mapped from February
+  images of each year (Landsat 2000 to 2015, Sentinel-2 2020 and 2025) and checked
+  against them by eye. Redrawn on 29 December 2026; no field check.
 - Soil erosion: RUSLE factors from CHIRPS, SRTM, MERIT, Landsat and SoilGrids.
 - Water shrinkage and turbidity: Landsat NDWI and NDTI. Elevation: SRTM.
 - Drainage lines: WWF Free Flowing Rivers (HydroSHEDS).
@@ -124,8 +126,11 @@ score because weather and air can change every hour.
 - Register: 63 present leases (58 iron ore, 5 manganese ore; 10,560 ha) and 65
   expired leases (10,629 ha).
 - GIS risk for 2025: Kumaraswamy lease 57% (High), Donimalai lease 56% (High).
-- Mapped mining extent (ha): 2000 523; 2005 384; 2010 1,094; 2015 1,416; 2020
-  1,754; 2025 1,721. In 2025, 92% of it was inside present leases.
+- Mapped mining extent (ha): 2000 788; 2005 1,775; 2010 2,284; 2015 2,313; 2020
+  3,112; 2025 2,472. In 2025, 86% of it was inside present leases. These replace
+  the older figures (523; 384; 1,094; 1,416; 1,754; 1,721), which missed pits and
+  are still in the paper and the reports. Part of the fall after 2020 is old pits
+  turning green, not mines being filled.
 - Mean NDVI of the study area: 2000 0.286; 2005 0.262; 2010 0.301; 2015 0.340;
   2020 0.310; 2025 0.311. Inside leases: 0.308 in 2000 and 0.293 in 2025.
 - Mean BSI of the study area: 2000 0.052; 2010 0.015; 2015 0.034; 2020 0.050;
