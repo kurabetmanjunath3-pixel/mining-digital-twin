@@ -60,7 +60,8 @@ file: anyone can get its content by asking.
   model estimates, not station readings.
 - Most class maps run from 1 (very low) to 5 (very high). Vegetation Loss runs
   from 1 (severe loss) to 5 (high gain).
-- NDVI class limits, the same in all years: -0.1, 0.2, 0.3 and 0.5.
+- NDVI itself can run from -1 to +1. The maps show it in five classes. The limits
+  between the classes, the same in all years, are -0.1, 0.2, 0.3 and 0.5.
 
 ## GIS environmental risk score
 
