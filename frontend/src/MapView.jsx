@@ -766,6 +766,23 @@ function getMiningExtentUrl(year) {
 }
 
 // ======================================================
+// ENVIRONMENTAL RISK MAP
+// ======================================================
+
+// Drawn by scripts/build_environmental_risk_png.py, which prints the corners.
+// Bump the version when the image changes.
+const ENVIRONMENTAL_RISK_URL =
+  "/environmental-risk/environmental_risk.png?v=2026-12-29";
+
+// Top left, top right, bottom right, bottom left
+const ENVIRONMENTAL_RISK_CORNERS = [
+  [75.66272226, 15.84590108],
+  [77.17620385, 15.84590108],
+  [77.17620385, 14.49757036],
+  [75.66272226, 14.49757036]
+];
+
+// ======================================================
 // BUILD ELEVATION TILE URL
 // ======================================================
 
@@ -1658,6 +1675,7 @@ export default function MapView({
     waterShrinkage: false,
     soilType: false,
     soilErosion: false,
+    environmentalRisk: false,
     airPollution: false,
     apsi: false,
     elevation: false,
@@ -2139,6 +2157,22 @@ apsi: {
 
               bounds:
                 SOIL_EROSION_BOUNDS
+            },
+
+            // --------------------------------------------
+            // ENVIRONMENTAL RISK MAP
+            // --------------------------------------------
+
+            environmentalRisk: {
+              type: "image",
+
+              url: new URL(
+                ENVIRONMENTAL_RISK_URL,
+                window.location.origin
+              ).href,
+
+              coordinates:
+                ENVIRONMENTAL_RISK_CORNERS
             },
 
             // --------------------------------------------
@@ -3267,6 +3301,33 @@ presentMiningLease: {
               layout: {
                 visibility:
                   layers.soilErosion
+                    ? "visible"
+                    : "none"
+              },
+
+              paint: {
+                "raster-opacity":
+                  0.8,
+
+                "raster-resampling":
+                  "nearest"
+              }
+            },
+
+            // ENVIRONMENTAL RISK MAP
+            {
+              id:
+                "environmental-risk-layer",
+
+              type:
+                "raster",
+
+              source:
+                "environmentalRisk",
+
+              layout: {
+                visibility:
+                  layers.environmentalRisk
                     ? "visible"
                     : "none"
               },
@@ -4524,6 +4585,12 @@ setVisibility(
     setVisibility(
       "soil-erosion-layer",
       layers.soilErosion
+    );
+
+    // Environmental Risk Map
+    setVisibility(
+      "environmental-risk-layer",
+      layers.environmentalRisk
     );
 
     // Air Pollution
