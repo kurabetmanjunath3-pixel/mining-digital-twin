@@ -748,15 +748,21 @@ function getBsiTileUrl(year) {
 
 
 // ======================================================
-// BUILD MINING TILE URL
+// BUILD MINING EXTENT URL
 // ======================================================
 
-function getMiningTileUrl(year) {
-  return (
-    `${PG_TILESERV_BASE_URL}/mining.mining_${Number(
+// Bump the version when the files in public/mining-extents change, so that
+// browsers do not keep showing the old shapes.
+const MINING_EXTENT_VERSION = "2026-12-29";
+
+function getMiningExtentUrl(year) {
+  // Absolute, because MapLibre loads it in a worker without a page address
+  return new URL(
+    `/mining-extents/mining_${Number(
       year
-    )}/{z}/{x}/{y}.pbf`
-  );
+    )}.geojson?v=${MINING_EXTENT_VERSION}`,
+    window.location.origin
+  ).href;
 }
 
 // ======================================================
@@ -919,9 +925,6 @@ function updateMiningYear(
   const selectedYear =
     Number(year);
 
-  const tableName =
-    `mining.mining_${selectedYear}`;
-
   console.log(
     "Loading mining year:",
     selectedYear
@@ -948,16 +951,16 @@ function updateMiningYear(
   map.addSource(
     "miningCurrent",
     {
-      type: "vector",
+      type: "geojson",
 
-      tiles: [
-        getMiningTileUrl(
+      data:
+        getMiningExtentUrl(
           selectedYear
-        )
-      ],
+        ),
 
-      minzoom: 0,
-      maxzoom: 22
+      // Keep small pits exact when zoomed in
+      maxzoom: 16,
+      tolerance: 0.2
     }
   );
 
@@ -973,9 +976,6 @@ function updateMiningYear(
 
     source:
       "miningCurrent",
-
-    "source-layer":
-      tableName,
 
     layout: {
       visibility
@@ -999,9 +999,6 @@ function updateMiningYear(
 
     source:
       "miningCurrent",
-
-    "source-layer":
-      tableName,
 
     layout: {
       visibility

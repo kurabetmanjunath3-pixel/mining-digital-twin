@@ -83,7 +83,7 @@ The other scripts are unchanged.
   stored Vegetation Loss map also does not equal EVI 2025 minus EVI 2000 from
   those files (they correlate at 0.94).
 - Mining_Expansion still takes images to 2027 for "2025". Its limit of BSI > 0.20
-  finds bare soil in general: 75,201 ha for 2025, against 1,721 ha of mining
+  finds bare soil in general: 75,201 ha for 2025, against 2,472 ha of mining
   extent in the app.
 - Built-up_extraction treats the GHSL values as percent. They are square metres
   per 100 m cell (0 to 10,000), so "more than 20" means 0.2% built-up.
@@ -122,3 +122,31 @@ so it is not official forest area, and the rise from 2015 to 2025 is not proof o
 forest growth. 2010 comes from another method. No accuracy check was made. The old
 maps are in `Data/COG/lulc/_old_2026-12-14`; the scripts and data are in
 `Data/Processed/LULC_dynamic_world_2026-12-14`.
+
+## Mining extents (redrawn 29 December 2026)
+
+The old outlines missed pits in every year. The worst gap was 2005, where the
+whole southern belt (Kumaraswamy, Subbarayanahalli) was absent, so mining seemed
+to shrink from 2000 to 2005. The twin now draws `frontend/public/mining-extents/`
+instead of the database tables `mining.mining_2000` to `mining.mining_2025`, which
+are unchanged.
+
+- Images: February, with cloud and sensor gaps filled from other dry-season dates.
+  Landsat 5/7/8 for 2000 to 2015 at 30 m, Sentinel-2 for 2020 and 2025 at 10 m.
+- Method: a random forest per year, trained on the old outlines and the ground
+  around them. Only ground within 60 m of a lease or 90 m of an old outline can
+  count. Patches under 1 ha and strips under about 40 m (haul roads) are left out.
+  Pits of the previous map year stay in while they are still mostly bare.
+- Checked by eye against the images. There was no field check.
+
+| Year | Old (ha) | New (ha) | New, stricter to looser limit | Inside present leases |
+|---|---|---|---|---|
+| 2000 | 523 | 788 | 753 to 825 | 70% |
+| 2005 | 384 | 1,775 | 1,649 to 1,860 | 65% |
+| 2010 | 1,094 | 2,284 | 2,235 to 2,348 | 62% |
+| 2015 | 1,416 | 2,313 | 2,250 to 2,392 | 74% |
+| 2020 | 1,754 | 3,112 | 3,022 to 3,219 | 77% |
+| 2025 | 1,721 | 2,472 | 2,447 to 2,483 | 86% |
+
+The Mining class of the 2015, 2020 and 2025 land cover maps still uses the old
+outlines.
