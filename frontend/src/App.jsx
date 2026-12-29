@@ -11,6 +11,8 @@ import {
 import { useWatchlist } from "./useWatchlist";
 import { toCsvCell } from "./watchlist";
 import WatchlistAccess from "./WatchlistAccess";
+import Chat from "./Chat";
+import { buildScreenState } from "./chatHelpers";
 import { HelpDialog, HelpTip } from "./Help";
 
 const API_BASE_URL =
@@ -1572,6 +1574,17 @@ function App() {
     useState(false);
 
   const [helpOpen, setHelpOpen] = useState(false);
+
+  // The assistant shows only when the server has a key for it
+  const [chatAvailable, setChatAvailable] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/chat/status`)
+      .then((response) => response.json())
+      .then((data) => setChatAvailable(data.configured === true))
+      .catch(() => {});
+  }, []);
 
   const [baseMapType, setBaseMapType] =
   useState("satellite");
@@ -4587,6 +4600,18 @@ const toggleLayer = (key, visible) => {
 >
   Help
 </button>
+
+{chatAvailable && (
+  <button
+    data-help="chat"
+    type="button"
+    className="chat-button"
+    aria-pressed={chatOpen}
+    onClick={() => setChatOpen(!chatOpen)}
+  >
+    Ask AI
+  </button>
+)}
 
 </div>
 
@@ -9800,6 +9825,18 @@ hotspotDisplayFilter={
           Help
         </button>
 
+        {chatAvailable && (
+          <button
+            data-help="chat"
+            type="button"
+            className="chat-button"
+            aria-pressed={chatOpen}
+            onClick={() => setChatOpen(!chatOpen)}
+          >
+            Ask AI
+          </button>
+        )}
+
       </nav>
 
       <footer className="timeline">
@@ -9837,6 +9874,28 @@ hotspotDisplayFilter={
         </div>
 
       </footer>
+
+      {chatAvailable && (
+        <Chat
+          open={chatOpen}
+          apiBaseUrl={API_BASE_URL}
+          getScreenState={() =>
+            buildScreenState({
+              year,
+              mode,
+              layers,
+              environmentPoint,
+              environmentContext,
+              environmentData,
+              situationAssessment,
+              scenarioAssessment: scenarioMode ? scenarioAssessment : null,
+              hotspotMetric: hotspotMode ? hotspotMetric : null,
+              selectedFeature: selectedFeatureMeta
+            })
+          }
+          onClose={() => setChatOpen(false)}
+        />
+      )}
 
       <HelpTip />
 

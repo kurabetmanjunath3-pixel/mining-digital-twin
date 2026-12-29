@@ -106,6 +106,29 @@ password's hash, never the password, to the server's `.env`. No restart is
 needed. Changing the password signs everyone out. To turn the shared list off
 again, remove the `WATCHLIST_ADMIN_PASSWORD_HASH` line from `.env`.
 
+## Chat assistant (Ask AI)
+
+The assistant uses the free tier of Google Gemini. Its button shows on the website
+only when the server has a key:
+
+1. Make a key at https://aistudio.google.com/apikey. Leave billing off for its
+   project: then it cannot cost anything, and Google refuses questions above the
+   free limit instead.
+2. On the laptop, run this and paste the key when asked:
+
+```powershell
+ssh -t -i "D:\AGSRT Project\mining-digital-twin\mining-digital-twin-key.pem" ubuntu@52.65.13.198 "cd mining-digital-twin/backend && .venv/bin/python set_chat_key.py"
+```
+
+The key is tested and written to the server's `.env`. No restart is needed. To
+turn the assistant off, remove the `GEMINI_API_KEY` line from `.env`.
+
+To teach it something, edit `backend/chat_knowledge.md` and push. It also reads the
+texts in `frontend/src/helpText.js` and the lease register, without the names of
+lease holders. It does not store questions. On the free tier Google may use them to
+improve its products, people there may read them, and its terms allow only the paid
+tier for visitors from the EEA, Switzerland and the UK.
+
 ## Backups and restore
 
 `minetwin-backup.timer` runs `deploy/backup_db.sh` every night at 02:30 UTC
